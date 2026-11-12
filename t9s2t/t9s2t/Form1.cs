@@ -51,6 +51,7 @@ namespace t9s2t
         private volatile bool _switchSourceRequested;   // 用户点了「换源」
         private Button _btnSwitchSource;               // 下载过程中显示的换源按钮
         private List<ModelInfo> _lastModels;           // 最近一次拉到的模型清单（含备用源）
+        private volatile int _requestedSourceIndex = -1;   // 用户在下载列表里点选的源
         private bool _upgrading;          // 防止升级流程递归
         // 引擎运行时 DLL  远程配置地址
         private readonly string remoteEngineJsonUrl = "https://t9.xiaobai.pro/models/engine.json";
@@ -1837,16 +1838,12 @@ namespace t9s2t
                 _switchSourceRequested = false;
                 _btnSwitchSource = new Button
                 {
-                    Text = "换源",
-                    Location = new Point(336, 86),
-                    Size = new Size(58, 24),
+                    Text = "下载源",
+                    Location = new Point(330, 86),
+                    Size = new Size(64, 24),
                     FlatStyle = FlatStyle.System
                 };
-                _btnSwitchSource.Click += (s2, e2) =>
-                {
-                    _switchSourceRequested = true;
-                    lblStatus.Text = "🔁 正在切换下载源...";
-                };
+                _btnSwitchSource.Click += (s2, e2) => ShowSourcePicker(sources);
                 this.Controls.Add(_btnSwitchSource);
                 _btnSwitchSource.BringToFront();
             }
@@ -1860,6 +1857,57 @@ namespace t9s2t
             this.Controls.Remove(progressBar);
             await AutoCheckModel();
             return success;
+        }
+
+        /// <summary>下载源列表：点一个就切过去，已下完的分段照旧复用</summary>
+        private void ShowSourcePicker(List<string> sources)
+        {
+            try
+            {
+                var dlg = new Form
+                {
+                    Text = "选择下载源",
+                    FormBorderStyle = FormBorderStyle.FixedDialog,
+                    StartPosition = FormStartPosition.CenterParent,
+                    MaximizeBox = false,
+                    MinimizeBox = false,
+                    ClientSize = new Size(360, 40 + Math.Min(6, sources.Count) * 26 + 40),
+                    BackColor = Color.FromArgb(250, 250, 252),
+                    TopMost = true
+                };
+
+                var list = new ListBox
+                {
+                    Location = new Point(16, 14),
+                    Size = new Size(328, Math.Min(6, sources.Count) * 26),
+                    Font = new Font("Microsoft YaHei UI", 9F),
+                    BorderStyle = BorderStyle.FixedSingle
+                };
+                for (int i = 0; i < sources.Count; i++)
+                {
+                    string host = new Uri(sources[i]).Host;
+                    string tag = (i == 0) ? "（默认）" : "";
+                    if (host == _activeSourceHost) tag += "  ← 当前";
+                    list.Items.Add($"{i + 1}. {host} {tag}");
+                }
+                list.SelectedIndex = 0;
+                dlg.Controls.Add(list);
+
+                var ok = new Button { Text = "切换到该源", DialogResult = DialogResult.OK, Location = new Point(170, dlg.ClientSize.Height - 34), Size = new Size(100, 26) };
+                var cancel = new Button { Text = "取消", DialogResult = DialogResult.Cancel, Location = new Point(276, dlg.ClientSize.Height - 34), Size = new Size(70, 26) };
+                dlg.Controls.Add(ok);
+                dlg.Controls.Add(cancel);
+                dlg.AcceptButton = ok;
+                dlg.CancelButton = cancel;
+
+                if (dlg.ShowDialog(this) == DialogResult.OK && list.SelectedIndex >= 0)
+                {
+                    _requestedSourceIndex = list.SelectedIndex;
+                    _switchSourceRequested = true;
+                    lblStatus.Text = "🔁 正在切换到 " + new Uri(sources[list.SelectedIndex]).Host + " ...";
+                }
+            }
+            catch (Exception ex) { Debug.WriteLine("[t9s2t] 打开下载源列表失败: " + ex.Message); }
         }
 
         /// <summary>当前显示中的下载源主机名，便于用户看清换到了哪</summary>
@@ -1923,9 +1971,15 @@ namespace t9s2t
             }
 
             int src = 0, guard = 0;
+            _requestedSourceIndex = -1;
             while (true)
             {
                 _switchSourceRequested = false;
+                if (_requestedSourceIndex >= 0 && _requestedSourceIndex < urls.Count)
+                {
+                    src = _requestedSourceIndex;
+                    _requestedSourceIndex = -1;
+                }
                 string url = urls[src % urls.Count];
                 _activeSourceHost = new Uri(url).Host;
 
