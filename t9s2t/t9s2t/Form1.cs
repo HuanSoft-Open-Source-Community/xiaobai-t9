@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.IO.Compression;
 using System.Net;
 using System.Runtime.InteropServices;
@@ -1832,6 +1833,13 @@ namespace t9s2t
                     sources.Add(m.url);
                 }
             }
+
+            // 默认源固定为家里 NAS：不管清单顺序怎么变，wp.xiaobai.pro 永远排第一
+            sources = sources
+                .OrderBy(u => new Uri(u).Host.Equals("wp.xiaobai.pro", StringComparison.OrdinalIgnoreCase) ? 0
+                            : new Uri(u).Host.Contains("baiyanting.com") ? 1
+                            : new Uri(u).Host.Contains("t9.xiaobai.pro") ? 2 : 3)
+                .ToList();
 
             if (sources.Count > 1)
             {
