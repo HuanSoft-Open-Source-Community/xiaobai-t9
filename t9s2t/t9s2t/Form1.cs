@@ -48,6 +48,9 @@ namespace t9s2t
         private readonly string remoteModelsJsonUrl = "https://t9.xiaobai.pro/models/models.json";
         private string _pendingVersion;   // 本次安装的模型版本号
         private string _backupModelDir;   // 升级时旧模型的暂存目录（新模型加载成功后再删）
+        private volatile bool _switchSourceRequested;   // 用户点了「换源」
+        private Button _btnSwitchSource;               // 下载过程中显示的换源按钮
+        private List<ModelInfo> _lastModels;           // 最近一次拉到的模型清单（含备用源）
         private bool _upgrading;          // 防止升级流程递归
         // 引擎运行时 DLL  远程配置地址
         private readonly string remoteEngineJsonUrl = "https://t9.xiaobai.pro/models/engine.json";
@@ -1761,6 +1764,7 @@ namespace t9s2t
                     Debug.WriteLine($"[t9s2t] 原始 JSON 前 100 字符: {json.Substring(0, Math.Min(100, json.Length))}");
 
                     var models = JsonConvert.DeserializeObject<List<ModelInfo>>(json);
+                _lastModels = models;
                     // 只保留 published=true 的模型，过滤掉测试/占位条目
                     models = models?.FindAll(m => m.published);
                     Debug.WriteLine($"[t9s2t] 远程模型列表获取成功，共 {models?.Count ?? 0} 个已发布模型");
@@ -1772,6 +1776,7 @@ namespace t9s2t
                 // 如果网络不通或链接失效，使用内置的备用列表
                 Debug.WriteLine($"[t9s2t] 远程模型列表获取失败，使用本地备用列表: {ex.Message}");
                 var models = JsonConvert.DeserializeObject<List<ModelInfo>>(fallbackJson);
+                _lastModels = models;
                 return models?.FindAll(m => m.published);
             }
         }
@@ -1814,9 +1819,42 @@ namespace t9s2t
             this.Controls.Add(progressBar);
             progressBar.BringToFront();
 
+            // 同一个模型的其它镜像，允许下载中途换源
+            var sources = new List<string> { selectedModel.url };
+            if (_lastModels != null)
+            {
+                foreach (var m in _lastModels)
+                {
+                    if (m == null || !m.published) continue;
+                    if (!string.Equals(m.version, selectedModel.version, StringComparison.Ordinal)) continue;
+                    if (string.IsNullOrEmpty(m.url) || sources.Contains(m.url)) continue;
+                    sources.Add(m.url);
+                }
+            }
+
+            if (sources.Count > 1)
+            {
+                _switchSourceRequested = false;
+                _btnSwitchSource = new Button
+                {
+                    Text = "换源",
+                    Location = new Point(336, 86),
+                    Size = new Size(58, 24),
+                    FlatStyle = FlatStyle.System
+                };
+                _btnSwitchSource.Click += (s2, e2) =>
+                {
+                    _switchSourceRequested = true;
+                    lblStatus.Text = "🔁 正在切换下载源...";
+                };
+                this.Controls.Add(_btnSwitchSource);
+                _btnSwitchSource.BringToFront();
+            }
+
             lblStatus.Text = $"⬇️ 正在下载 {selectedModel.name}...";
             _pendingVersion = selectedModel.version;
-            bool success = await DownloadWithProgress(progressBar, selectedModel.url, selectedModel.folder, silent);
+            bool success = await DownloadWithProgress(progressBar, sources, selectedModel.folder, silent);
+            if (_btnSwitchSource != null) { this.Controls.Remove(_btnSwitchSource); _btnSwitchSource.Dispose(); _btnSwitchSource = null; }
             if (success) WriteLocalModelVersion(_pendingVersion);
 
             this.Controls.Remove(progressBar);
@@ -1824,7 +1862,158 @@ namespace t9s2t
             return success;
         }
 
-        private async Task<bool> DownloadWithProgress(ProgressBar progressBar, string url, string targetFolder, bool silent = false)
+        /// <summary>当前显示中的下载源主机名，便于用户看清换到了哪</summary>
+        private string _activeSourceHost = "";
+
+        private void ReportProgress(ProgressBar progressBar, long got, long total)
+        {
+            try
+            {
+                this.BeginInvoke((MethodInvoker)delegate
+                {
+                    if (total > 0)
+                    {
+                        progressBar.Style = ProgressBarStyle.Blocks;
+                        int pct = (int)Math.Min(100, got * 100 / total);
+                        progressBar.Value = pct;
+                        lblStatus.Text = $"⬇️ [{_activeSourceHost}] {pct}%  ({got / 1048576}MB / {total / 1048576}MB)  卡住可点「换源」";
+                    }
+                    else
+                    {
+                        progressBar.Style = ProgressBarStyle.Marquee;
+                        lblStatus.Text = $"⬇️ [{_activeSourceHost}] 已下载 {got / 1048576} MB";
+                    }
+                });
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// 多源下载：4 线程分段，切换源时已下完的分段直接复用，只需补下没完的。
+        /// 用户点「换源」或者某个源彻底失败，就自动换到下一个。
+        /// </summary>
+        private async Task DownloadFromSourcesAsync(string archivePath, List<string> urls, ProgressBar progressBar)
+        {
+            if (urls == null || urls.Count == 0) throw new IOException("没有可用的下载源");
+
+            long total = 0;
+            foreach (var u in urls) { total = GetRemoteLength(u); if (total > 0) break; }
+
+            // 小文件或探不到长度：走原来的单线程逻辑，失败也能换源
+            if (total <= 0 || total < 4 * 1024 * 1024)
+            {
+                Exception last = null;
+                foreach (var u in urls)
+                {
+                    _activeSourceHost = new Uri(u).Host;
+                    try { await DownloadFileAsync(u, archivePath, (g, t) => ReportProgress(progressBar, g, t), 1); return; }
+                    catch (Exception ex) { last = ex; }
+                }
+                throw last ?? new IOException("所有下载源都失败了");
+            }
+
+            const int PARTS = 4;
+            long partSize = total / PARTS;
+            var expected = new long[PARTS];
+            var partFiles = new string[PARTS];
+            for (int i = 0; i < PARTS; i++)
+            {
+                expected[i] = (i == PARTS - 1) ? total - partSize * (PARTS - 1) : partSize;
+                partFiles[i] = archivePath + ".part" + i;
+            }
+
+            int src = 0, guard = 0;
+            while (true)
+            {
+                _switchSourceRequested = false;
+                string url = urls[src % urls.Count];
+                _activeSourceHost = new Uri(url).Host;
+
+                bool ok = await DownloadPartsAsync(url, partFiles, expected, total, progressBar);
+                if (ok) break;
+
+                if (++guard > urls.Count * 2) throw new IOException("所有下载源都失败了，请检查网络后重试");
+                src++;
+                Debug.WriteLine($"[t9s2t] 切换下载源 → {urls[src % urls.Count]}");
+            }
+
+            using (var dst = new FileStream(archivePath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                for (int i = 0; i < PARTS; i++)
+                {
+                    using (var srcFs = new FileStream(partFiles[i], FileMode.Open, FileAccess.Read))
+                        srcFs.CopyTo(dst);
+                }
+            }
+            for (int i = 0; i < PARTS; i++) { try { File.Delete(partFiles[i]); } catch { } }
+            if (new FileInfo(archivePath).Length != total) throw new IOException("分片合并后长度不符");
+        }
+
+        /// <summary>从单个源下载尚未完成的分段；返回 false 表示被打断或失败（外层换源）</summary>
+        private async Task<bool> DownloadPartsAsync(string url, string[] partFiles, long[] expected, long total, ProgressBar progressBar)
+        {
+            var tasks = new List<Task>();
+            var done = new long[partFiles.Length];
+            long baseOffset = 0;
+
+            for (int i = 0; i < partFiles.Length; i++)
+            {
+                int idx = i;
+                long start = baseOffset;
+                long end = baseOffset + expected[idx] - 1;
+                baseOffset += expected[idx];
+
+                if (File.Exists(partFiles[idx]) && new FileInfo(partFiles[idx]).Length == expected[idx])
+                {
+                    done[idx] = expected[idx];   // 上次（或上一个源）已经下完
+                    continue;
+                }
+
+                tasks.Add(Task.Run(() =>
+                {
+                    var req = (HttpWebRequest)WebRequest.Create(url);
+                    req.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
+                    req.Accept = "*/*";
+                    req.AllowAutoRedirect = true;
+                    req.Timeout = 30000;
+                    req.ReadWriteTimeout = 20000;   // 卡住就尽快失败换源
+                    req.AddRange(start, end);
+
+                    using (var resp = (HttpWebResponse)req.GetResponse())
+                    {
+                        if (resp.StatusCode != HttpStatusCode.PartialContent)
+                            throw new IOException("该源不支持分段下载");
+                        using (var st = resp.GetResponseStream())
+                        using (var fs = new FileStream(partFiles[idx], FileMode.Create, FileAccess.Write, FileShare.None))
+                        {
+                            var buf = new byte[65536];
+                            int n;
+                            while ((n = st.Read(buf, 0, buf.Length)) > 0)
+                            {
+                                if (_switchSourceRequested) throw new OperationCanceledException();
+                                fs.Write(buf, 0, n);
+                                done[idx] += n;
+                                long sum = 0;
+                                for (int k = 0; k < done.Length; k++) sum += done[k];
+                                ReportProgress(progressBar, sum, total);
+                            }
+                        }
+                    }
+                }));
+            }
+
+            try
+            {
+                await Task.WhenAll(tasks);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private async Task<bool> DownloadWithProgress(ProgressBar progressBar, List<string> urls, string targetFolder, bool silent = false)
         {
             string archivePath = null;
             // 解压目标固定到程序目录，不能用 "."（工作目录在自启动时会变成 system32 之类）
@@ -1840,28 +2029,7 @@ namespace t9s2t
 
                 // 2. 下载文件（带超时 + 断点续传，中途断网可续，不必重下 258MB）
                 archivePath = Path.Combine(Path.GetTempPath(), "model_temp_" + Guid.NewGuid().ToString("N") + ".bin");
-                await DownloadFileAsync(url, archivePath, (got, total) =>
-                {
-                    try
-                    {
-                        this.BeginInvoke((MethodInvoker)delegate
-                        {
-                            if (total > 0)
-                            {
-                                progressBar.Style = ProgressBarStyle.Blocks;
-                                int pct = (int)Math.Min(100, got * 100 / total);
-                                progressBar.Value = pct;
-                                lblStatus.Text = $"⬇️ 正在下载... {pct}% ({got / 1048576}MB / {total / 1048576}MB)";
-                            }
-                            else
-                            {
-                                progressBar.Style = ProgressBarStyle.Marquee;
-                                lblStatus.Text = $"⬇️ 正在下载... 已下载 {got / 1048576} MB";
-                            }
-                        });
-                    }
-                    catch { }
-                });
+                await DownloadFromSourcesAsync(archivePath, urls, progressBar);
 
                 // 完整性校验：文件过小（<1MB）说明下载到的是错误页而不是模型压缩包
                 long archiveSize = new FileInfo(archivePath).Length;
