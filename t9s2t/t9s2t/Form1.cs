@@ -344,6 +344,18 @@ namespace t9s2t
             base.WndProc(ref m);
         }
 
+        /// <summary>状态框宽度跟随窗口，别把「按 Ctrl+Alt+D 说话」这种长提示截掉</summary>
+        private void FitStatusPanel()
+        {
+            try
+            {
+                if (statusPanel == null) return;
+                int w = ClientSize.Width - statusPanel.Left - 29;
+                if (w > 120) statusPanel.Width = w;
+            }
+            catch { }
+        }
+
         private void ForceShowMainWindow()
         {
             if (this.InvokeRequired) { this.Invoke(new Action(ForceShowMainWindow)); return; }
@@ -351,6 +363,7 @@ namespace t9s2t
             int correctWidth = _adCollapsed ? AdCollapsedWidth : AdExpandedWidth;
             if (this.ClientSize.Width != correctWidth || this.ClientSize.Height != FormHeight)
                 this.ClientSize = new Size(correctWidth, FormHeight);
+            FitStatusPanel();
             IntPtr foreHandle = GetForegroundWindow();
             uint foreThreadId = GetWindowThreadProcessId(foreHandle, out _);
             uint thisThreadId = GetWindowThreadProcessId(this.Handle, out _);
@@ -548,6 +561,7 @@ namespace t9s2t
                 btnToggleAd.Text = ">";
                 btnToggleAd.Location = new Point(340, 110);
                 this.ClientSize = new Size(AdCollapsedWidth, FormHeight);
+                FitStatusPanel();
             }
             else
             {
@@ -555,6 +569,7 @@ namespace t9s2t
                 btnToggleAd.Text = "<";
                 btnToggleAd.Location = new Point(340, 110);
                 this.ClientSize = new Size(AdExpandedWidth, FormHeight);
+                FitStatusPanel();
             }
         }
 
@@ -1602,7 +1617,7 @@ namespace t9s2t
                     }
                     lblEngine.Text = $"引擎: {engine.EngineName}{streamingHint}{extraHint}";
                     lblEngine.ForeColor = Color.FromArgb(40, 140, 80);
-                    lblStatus.Text = $"✅ {engine.EngineName}{streamingHint}{extraHint} 就绪！按住 Ctrl+Alt+D 说话";
+                    lblStatus.Text = "✅ 已就绪 · 按 Ctrl+Alt+D 说话";
                     lblStatus.ForeColor = Color.FromArgb(40, 53, 147);
                     trayIcon.Text = $"t9s2t ({engine.EngineName})";
                 });
