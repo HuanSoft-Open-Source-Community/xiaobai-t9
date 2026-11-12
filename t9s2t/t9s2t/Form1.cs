@@ -1913,6 +1913,17 @@ namespace t9s2t
         /// <summary>当前显示中的下载源主机名，便于用户看清换到了哪</summary>
         private string _activeSourceHost = "";
 
+        /// <summary>下载/解压过程日志，排查用户现场问题用（%TEMP%\t9s2t_dl.log）</summary>
+        internal static void DLog(string msg)
+        {
+            try
+            {
+                File.AppendAllText(Path.Combine(Path.GetTempPath(), "t9s2t_dl.log"),
+                    DateTime.Now.ToString("HH:mm:ss.fff") + "  " + msg + "\r\n");
+            }
+            catch { }
+        }
+
         private void ReportProgress(ProgressBar progressBar, long got, long total)
         {
             try
@@ -1945,7 +1956,7 @@ namespace t9s2t
             if (urls == null || urls.Count == 0) throw new IOException("没有可用的下载源");
 
             long total = 0;
-            foreach (var u in urls) { total = GetRemoteLength(u); if (total > 0) break; }
+            foreach (var u in urls) { total = GetRemoteLength(u); DLog($"HEAD {new Uri(u).Host} -> {total}"); if (total > 0) break; }
 
             // 小文件或探不到长度：走原来的单线程逻辑，失败也能换源
             if (total <= 0 || total < 4 * 1024 * 1024)
@@ -1983,7 +1994,9 @@ namespace t9s2t
                 string url = urls[src % urls.Count];
                 _activeSourceHost = new Uri(url).Host;
 
+                DLog($"开始从 {_activeSourceHost} 下载 total={total}");
                 bool ok = await DownloadPartsAsync(url, partFiles, expected, total, progressBar);
+                DLog($"源 {_activeSourceHost} 结果={ok}");
                 if (ok) break;
 
                 if (++guard > urls.Count * 2) throw new IOException("所有下载源都失败了，请检查网络后重试");
@@ -2097,6 +2110,7 @@ namespace t9s2t
 
                 // 3. 根据文件内容（魔数）判断压缩格式
                 bool isTarBz2File = TarBz2Extractor.IsTarBz2File(archivePath);
+                DLog($"开始解压 {isTarBz2File} size={archiveSize}");
                 if (isTarBz2File)
                 {
                     await TarBz2Extractor.ExtractAsync(archivePath, appDir);
@@ -2108,6 +2122,7 @@ namespace t9s2t
                 File.Delete(archivePath);
                 archivePath = null;
 
+                DLog("解压完成");
                 // 4. 智能查找解压后的模型目录
                 string extractedFolder = null;
 
@@ -2141,6 +2156,7 @@ namespace t9s2t
                 }
                 else
                 {
+                    DLog("解压后没找到模型目录，appDir 下的目录: " + string.Join(",", Directory.GetDirectories(appDir)));
                     throw new DirectoryNotFoundException("解压后未找到有效的模型目录结构。\n请检查压缩包是否正确。");
                 }
             }

@@ -62,7 +62,7 @@ namespace t9s2t.Engines
                         if (Run7z(sevenZip, archivePath, tmp))
                         {
                             string tar = null;
-                            foreach (var f in Directory.GetFiles(tmp, "*.tar")) { tar = f; break; }
+                            foreach (var f in Directory.GetFiles(tmp)) { tar = f; break; }
                             if (tar != null && Run7z(sevenZip, tar, destinationDir))
                             {
                                 Debug.WriteLine("[t9s2t] 7z 两层解压完成");
@@ -182,8 +182,22 @@ namespace t9s2t.Engines
         private static bool IsTwoLayer(string path)
         {
             string n = (path ?? "").ToLowerInvariant();
-            return n.EndsWith(".tar.bz2") || n.EndsWith(".tbz2") || n.EndsWith(".tbz")
-                || n.EndsWith(".tar.gz") || n.EndsWith(".tgz");
+            if (n.EndsWith(".tar.bz2") || n.EndsWith(".tbz2") || n.EndsWith(".tbz")
+                || n.EndsWith(".tar.gz") || n.EndsWith(".tgz")) return true;
+
+            // 下载下来的临时文件叫 model_temp_xxx.bin，扩展名不可靠，改看魔数：
+            // bzip2 = "BZh"，gzip = 1F 8B —— 这两种都是"压缩流里还包着一个 tar"
+            try
+            {
+                using (var fs = File.OpenRead(path))
+                {
+                    int a = fs.ReadByte(), b2 = fs.ReadByte(), c = fs.ReadByte();
+                    if (a == 'B' && b2 == 'Z' && c == 'h') return true;
+                    if (a == 0x1F && b2 == 0x8B) return true;
+                }
+            }
+            catch { }
+            return false;
         }
 
         /// <summary>找随包的 7z.exe（程序目录 / 上一级 / 上两级）</summary>
