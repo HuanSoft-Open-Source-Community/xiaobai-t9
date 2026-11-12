@@ -42,10 +42,35 @@ namespace t9s2t.Engines
             string sevenZip = Find7z();
             if (sevenZip != null)
             {
-                if (Run7z(sevenZip, archivePath, destinationDir))
+                // .tar.bz2 / .tar.gz 是两层：7z 一次只剥掉外层，会留下一个 .tar，
+                // 必须再解一次，否则目标目录里只有一个 tar 文件，找不到模型。
+                bool twoLayer = IsTwoLayer(archivePath);
+                if (!twoLayer)
                 {
-                    Debug.WriteLine("[t9s2t] 7z 解压完成");
-                    return;
+                    if (Run7z(sevenZip, archivePath, destinationDir))
+                    {
+                        Debug.WriteLine("[t9s2t] 7z 解压完成");
+                        return;
+                    }
+                }
+                else
+                {
+                    string tmp = Path.Combine(Path.GetTempPath(), "rz_" + Guid.NewGuid().ToString("N"));
+                    try
+                    {
+                        Directory.CreateDirectory(tmp);
+                        if (Run7z(sevenZip, archivePath, tmp))
+                        {
+                            string tar = null;
+                            foreach (var f in Directory.GetFiles(tmp, "*.tar")) { tar = f; break; }
+                            if (tar != null && Run7z(sevenZip, tar, destinationDir))
+                            {
+                                Debug.WriteLine("[t9s2t] 7z 两层解压完成");
+                                return;
+                            }
+                        }
+                    }
+                    finally { try { Directory.Delete(tmp, true); } catch { } }
                 }
                 Debug.WriteLine("[t9s2t] 7z 解压失败，回退 SharpCompress");
             }
@@ -150,6 +175,15 @@ namespace t9s2t.Engines
                     filePath.EndsWith(".tbz2", StringComparison.OrdinalIgnoreCase) ||
                     filePath.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) ||
                     filePath.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase));
+        }
+
+
+        /// <summary>是不是 .tar.bz2 / .tar.gz 这种需要解两次的格式</summary>
+        private static bool IsTwoLayer(string path)
+        {
+            string n = (path ?? "").ToLowerInvariant();
+            return n.EndsWith(".tar.bz2") || n.EndsWith(".tbz2") || n.EndsWith(".tbz")
+                || n.EndsWith(".tar.gz") || n.EndsWith(".tgz");
         }
 
         /// <summary>找随包的 7z.exe（程序目录 / 上一级 / 上两级）</summary>
