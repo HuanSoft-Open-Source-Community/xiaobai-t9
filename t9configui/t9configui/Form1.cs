@@ -2085,6 +2085,31 @@ namespace t9configui
             DeployNow();
         }
 
+        /// <summary>
+        /// 编码展示=拼音时，必须打开 Weasel 的内联预编辑，否则 Rime 只显示数字编码，
+        /// 方案里的 t9_preedit 过滤器改写的候选预编辑根本不会显示。
+        /// </summary>
+        private void SetInlinePreedit(bool on)
+        {
+            try
+            {
+                string wp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                                         "Rime", "weasel.custom.yaml");
+                var lines = System.IO.File.Exists(wp)
+                    ? new System.Collections.Generic.List<string>(System.IO.File.ReadAllLines(wp))
+                    : new System.Collections.Generic.List<string>(new[] { "patch:" });
+
+                lines.RemoveAll(l => l.Contains("style/inline_preedit"));
+
+                int patchAt = lines.FindIndex(l => l.TrimEnd() == "patch:");
+                if (patchAt < 0) { lines.Add("patch:"); patchAt = lines.Count - 1; }
+                lines.Insert(patchAt + 1, "  \"style/inline_preedit\": " + (on ? "true" : "false"));
+
+                System.IO.File.WriteAllLines(wp, lines.ToArray());
+            }
+            catch { }
+        }
+
         private void hxzs1_Click(object sender, EventArgs e)
         {
             string text = string.Empty;
@@ -2113,6 +2138,7 @@ namespace t9configui
                 }
             }
 
+            SetInlinePreedit(false);
             DeployNow();
         }
 
@@ -2144,6 +2170,7 @@ namespace t9configui
                 }
             }
 
+            SetInlinePreedit(true);
             DeployNow();
         }
 
