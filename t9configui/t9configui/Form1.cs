@@ -2131,34 +2131,56 @@ namespace t9configui
             catch { }
         }
 
+        private Label _codeTip;
+
+        /// <summary>编码展示切换：写开关文件 + 给用户一个明确反馈</summary>
+        private void SetCodeDisplay(bool digits)
+        {
+            bool ok = false;
+            try
+            {
+                string dir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rime");
+                Directory.CreateDirectory(dir);
+                System.IO.File.WriteAllText(Path.Combine(dir, "bmzs.txt"), digits ? "1" : "0");
+                ok = true;
+            }
+            catch { }
+
+            try
+            {
+                if (_codeTip == null)
+                {
+                    _codeTip = new Label();
+                    _codeTip.AutoSize = false;
+                    _codeTip.Size = new Size(300, 28);
+                    _codeTip.TextAlign = ContentAlignment.MiddleLeft;
+                    _codeTip.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold);
+                    _codeTip.BackColor = Color.Transparent;
+                    this.Controls.Add(_codeTip);
+                    _codeTip.BringToFront();
+                }
+                _codeTip.Location = new Point(24, this.ClientSize.Height - 34);
+                _codeTip.ForeColor = ok ? Color.FromArgb(34, 139, 84) : Color.FromArgb(200, 60, 40);
+                _codeTip.Text = ok
+                    ? (digits ? "✔ 编码展示：数字（重新打字即生效）" : "✔ 编码展示：拼音（重新打字即生效）")
+                    : "✘ 写入失败，请用管理员身份运行";
+            }
+            catch { }
+        }
+
         private void hxzs1_Click(object sender, EventArgs e)
         {{
             // 编码展示只影响候选后面的注释，开关写在 %APPDATA%\Rime\bmzs.txt，
             // 不动安装目录的方案文件，也就不需要重新部署
-            try
-            {{
-                string dir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rime");
-                Directory.CreateDirectory(dir);
-                System.IO.File.WriteAllText(Path.Combine(dir, "bmzs.txt"), "1");
-                _deployLabel.Text = "编码展示已切换为数字（重新打字即可生效）";
-            }}
-            catch {{ }}
+            SetCodeDisplay(true);
         }}
 
         private void hxzs2_Click(object sender, EventArgs e)
         {{
             // 编码展示只影响候选后面的注释，开关写在 %APPDATA%\Rime\bmzs.txt，
             // 不动安装目录的方案文件，也就不需要重新部署
-            try
-            {{
-                string dir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rime");
-                Directory.CreateDirectory(dir);
-                System.IO.File.WriteAllText(Path.Combine(dir, "bmzs.txt"), "0");
-                _deployLabel.Text = "编码展示已切换为拼音（重新打字即可生效）";
-            }}
-            catch {{ }}
+            SetCodeDisplay(false);
         }}
 
         private void adPanel_Paint(object sender, PaintEventArgs e)
