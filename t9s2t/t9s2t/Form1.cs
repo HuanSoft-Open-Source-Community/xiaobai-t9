@@ -526,9 +526,9 @@ namespace t9s2t
         #region 广告面板折叠
 
         private bool _adCollapsed = false;
-        private const int AdExpandedWidth = 612;
-        private const int AdCollapsedWidth = 402;
-        private const int FormHeight = 288;  // 与 Designer 中的 ClientSize.Height 保持一致
+        private const int AdExpandedWidth = 602;
+        private const int AdCollapsedWidth = 392;
+        private const int FormHeight = 292;  // 与 Designer 中的 ClientSize.Height 保持一致
 
         private void btnToggleAd_Click(object sender, EventArgs e)
         {

@@ -20,6 +20,7 @@
         private System.Windows.Forms.FlowLayoutPanel buttonLayout;
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.Label lblHint;
+        private System.Windows.Forms.Label lblPromo;
 
         // Ad panel controls
         private System.Windows.Forms.TableLayoutPanel adLayout;
@@ -35,7 +36,7 @@
             base.Dispose(disposing);
         }
 
-        /// <summary>广告位每格：上面二维码，下面一行说明</summary>
+        /// <summary>广告位每格：上面二维码，下面说明文字（可选第二行红字）</summary>
         private static System.Windows.Forms.Control MakeAdCell(System.Windows.Forms.PictureBox qr, string caption, string sub = null)
         {
             var cell = new System.Windows.Forms.TableLayoutPanel();
@@ -45,23 +46,25 @@
             cell.Margin = new System.Windows.Forms.Padding(0);
             cell.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             cell.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            cell.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, sub == null ? 18F : 40F));
+            cell.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, sub == null ? 20F : 36F));
 
             qr.Dock = System.Windows.Forms.DockStyle.Fill;
-            qr.Margin = new System.Windows.Forms.Padding(0);
+            qr.Margin = new System.Windows.Forms.Padding(6, 2, 6, 2);
             cell.Controls.Add(qr, 0, 0);
 
             var lbl = new System.Windows.Forms.Label();
             lbl.Dock = System.Windows.Forms.DockStyle.Fill;
-            lbl.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            lbl.TextAlign = System.Drawing.ContentAlignment.TopCenter;
+            lbl.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lbl.Font = new System.Drawing.Font("Microsoft YaHei UI", 8F);
             lbl.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(120)))), ((int)(((byte)(110)))), ((int)(((byte)(100)))));
             lbl.Text = caption;
             cell.Controls.Add(lbl, 0, 1);
+
             if (sub != null)
             {
                 lbl.Text = caption + "\n" + sub;
-                lbl.Font = new System.Drawing.Font("Microsoft YaHei UI", 7.5F);
+                lbl.Font = new System.Drawing.Font("Microsoft YaHei UI", 7F);
                 lbl.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(70)))), ((int)(((byte)(40)))));
             }
             return cell;
@@ -85,6 +88,7 @@
             this.btnDeleteModel = new System.Windows.Forms.Button();
             this.lblHint = new System.Windows.Forms.Label();
             this.chkAutoStart = new System.Windows.Forms.CheckBox();
+            this.lblPromo = new System.Windows.Forms.Label();
             this.btnToggleAd = new System.Windows.Forms.Button();
             this.adPanel = new System.Windows.Forms.Panel();
             this.adLayout = new System.Windows.Forms.TableLayoutPanel();
@@ -110,77 +114,71 @@
             this.rootLayout.Dock = System.Windows.Forms.DockStyle.Fill;
             this.rootLayout.ColumnCount = 3;
             this.rootLayout.RowCount = 1;
+            this.rootLayout.Margin = new System.Windows.Forms.Padding(0);
             this.rootLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.rootLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 22F));
+            this.rootLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this.rootLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 210F));
             this.rootLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.rootLayout.Margin = new System.Windows.Forms.Padding(0);
             this.rootLayout.Name = "rootLayout";
             this.rootLayout.Controls.Add(this.contentLayout, 0, 0);
             this.rootLayout.Controls.Add(this.btnToggleAd, 1, 0);
             this.rootLayout.Controls.Add(this.adPanel, 2, 0);
 
-            // ===== 内容区 =====
+            // ===== 内容区：所有行共用同一条左边缘 =====
             this.contentLayout.Dock = System.Windows.Forms.DockStyle.Fill;
             this.contentLayout.ColumnCount = 1;
-            this.contentLayout.RowCount = 6;
-            this.contentLayout.Padding = new System.Windows.Forms.Padding(20, 16, 20, 16);
+            this.contentLayout.RowCount = 9;
+            this.contentLayout.Padding = new System.Windows.Forms.Padding(22, 18, 22, 14);
             this.contentLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 56F));
-            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 54F));
-            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 56F));
-            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 32F));
-            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 28F));
+            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 46F));   // 标题 + 引擎
+            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 8F));    // 间距
+            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 46F));   // 状态框
+            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 10F));   // 间距
+            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 40F));   // 按钮
+            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 8F));    // 间距
+            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 26F));   // 开机自启
+            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));  // 留白
+            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 22F));   // 快捷键
             this.contentLayout.Name = "contentLayout";
             this.contentLayout.Controls.Add(this.headerLayout, 0, 0);
-            this.contentLayout.Controls.Add(this.statusPanel, 0, 1);
-            this.contentLayout.Controls.Add(this.buttonLayout, 0, 2);
-            this.contentLayout.Controls.Add(this.chkAutoStart, 0, 3);
-            this.contentLayout.Controls.Add(this.lblHint, 0, 5);
+            this.contentLayout.Controls.Add(this.statusPanel, 0, 2);
+            this.contentLayout.Controls.Add(this.buttonLayout, 0, 4);
+            this.contentLayout.Controls.Add(this.chkAutoStart, 0, 6);
+            this.contentLayout.Controls.Add(this.lblHint, 0, 8);
 
-            // ===== 顶部：图标 + 标题 + 引擎 =====
+            // ===== 标题 + 引擎 =====
             this.headerLayout.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.headerLayout.ColumnCount = 2;
+            this.headerLayout.ColumnCount = 1;
             this.headerLayout.RowCount = 2;
-            this.headerLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 52F));
-            this.headerLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.headerLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 60F));
-            this.headerLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 40F));
             this.headerLayout.Margin = new System.Windows.Forms.Padding(0);
+            this.headerLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.headerLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 26F));
+            this.headerLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this.headerLayout.Name = "headerLayout";
-            this.headerLayout.Controls.Add(this.appIcon, 0, 0);
-            this.headerLayout.SetRowSpan(this.appIcon, 2);
-            this.headerLayout.Controls.Add(this.lblTitle, 1, 0);
-            this.headerLayout.Controls.Add(this.lblEngine, 1, 1);
-
-            this.appIcon.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.appIcon.Margin = new System.Windows.Forms.Padding(0, 0, 10, 0);
-            this.appIcon.Name = "appIcon";
-            this.appIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.appIcon.TabStop = false;
+            this.headerLayout.Controls.Add(this.lblTitle, 0, 0);
+            this.headerLayout.Controls.Add(this.lblEngine, 0, 1);
 
             this.lblTitle.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lblTitle.Font = new System.Drawing.Font("Microsoft YaHei UI", 11F, System.Drawing.FontStyle.Bold);
-            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(33)))), ((int)(((byte)(37)))), ((int)(((byte)(41)))));
-            this.lblTitle.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
             this.lblTitle.Margin = new System.Windows.Forms.Padding(0);
+            this.lblTitle.Font = new System.Drawing.Font("Microsoft YaHei UI", 11.5F, System.Drawing.FontStyle.Bold);
+            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(33)))), ((int)(((byte)(37)))), ((int)(((byte)(41)))));
+            this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblTitle.Name = "lblTitle";
             this.lblTitle.Text = "语音输入";
 
             this.lblEngine.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblEngine.Margin = new System.Windows.Forms.Padding(0);
             this.lblEngine.Font = new System.Drawing.Font("Microsoft YaHei UI", 8F);
             this.lblEngine.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(130)))), ((int)(((byte)(135)))), ((int)(((byte)(140)))));
-            this.lblEngine.TextAlign = System.Drawing.ContentAlignment.TopLeft;
-            this.lblEngine.Margin = new System.Windows.Forms.Padding(0, 2, 0, 0);
+            this.lblEngine.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblEngine.Name = "lblEngine";
             this.lblEngine.Text = "引擎：未加载";
 
-            // ===== 状态条 =====
+            // ===== 状态框 =====
             this.statusPanel.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.statusPanel.Margin = new System.Windows.Forms.Padding(0);
             this.statusPanel.BackColor = System.Drawing.Color.White;
             this.statusPanel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.statusPanel.Margin = new System.Windows.Forms.Padding(0, 6, 0, 0);
             this.statusPanel.Padding = new System.Windows.Forms.Padding(14, 0, 14, 0);
             this.statusPanel.Name = "statusPanel";
             this.statusPanel.Controls.Add(this.lblStatus);
@@ -194,16 +192,17 @@
             this.lblStatus.Name = "lblStatus";
             this.lblStatus.Text = "准备就绪 · 按 Ctrl+Alt+D 开始语音输入";
 
-            // ===== 按钮 =====
+            // ===== 按钮行 =====
             this.buttonLayout.Dock = System.Windows.Forms.DockStyle.Fill;
             this.buttonLayout.FlowDirection = System.Windows.Forms.FlowDirection.LeftToRight;
             this.buttonLayout.WrapContents = false;
-            this.buttonLayout.Margin = new System.Windows.Forms.Padding(0, 8, 0, 0);
+            this.buttonLayout.Margin = new System.Windows.Forms.Padding(0);
+            this.buttonLayout.Padding = new System.Windows.Forms.Padding(0);
             this.buttonLayout.Name = "buttonLayout";
             this.buttonLayout.Controls.Add(this.btnDownloadModel);
             this.buttonLayout.Controls.Add(this.btnDeleteModel);
 
-            this.btnDownloadModel.Size = new System.Drawing.Size(172, 40);
+            this.btnDownloadModel.Size = new System.Drawing.Size(168, 38);
             this.btnDownloadModel.Margin = new System.Windows.Forms.Padding(0, 0, 10, 0);
             this.btnDownloadModel.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(46)))), ((int)(((byte)(116)))), ((int)(((byte)(181)))));
             this.btnDownloadModel.ForeColor = System.Drawing.Color.White;
@@ -216,7 +215,8 @@
             this.btnDownloadModel.Text = "下载模型";
             this.btnDownloadModel.Click += new System.EventHandler(this.btnDownloadModel_Click);
 
-            this.btnDeleteModel.Size = new System.Drawing.Size(110, 40);
+            this.btnDeleteModel.Size = new System.Drawing.Size(104, 38);
+            this.btnDeleteModel.Margin = new System.Windows.Forms.Padding(0);
             this.btnDeleteModel.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(242)))), ((int)(((byte)(245)))));
             this.btnDeleteModel.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(100)))), ((int)(((byte)(100)))));
             this.btnDeleteModel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
@@ -228,72 +228,78 @@
             this.btnDeleteModel.Text = "删除模型";
             this.btnDeleteModel.Click += new System.EventHandler(this.btnDeleteModel_Click);
 
-            // ===== 底部快捷键提示（独立一行，不会被挤掉）=====
+            // ===== 开机自动启动 =====
+            this.chkAutoStart.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkAutoStart.Margin = new System.Windows.Forms.Padding(0);
+            this.chkAutoStart.Text = "开机自动启动";
+            this.chkAutoStart.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F);
+            this.chkAutoStart.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(90)))), ((int)(((byte)(95)))), ((int)(((byte)(100)))));
+            this.chkAutoStart.Name = "chkAutoStart";
+            this.chkAutoStart.CheckedChanged += new System.EventHandler(this.ChkAutoStart_CheckedChanged);
+
+            // ===== 底部快捷键提示 =====
             this.lblHint.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblHint.Margin = new System.Windows.Forms.Padding(0);
             this.lblHint.Font = new System.Drawing.Font("Microsoft YaHei UI", 8.5F);
             this.lblHint.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(130)))), ((int)(((byte)(135)))), ((int)(((byte)(140)))));
             this.lblHint.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblHint.Name = "lblHint";
             this.lblHint.Text = "快捷键：按住 Ctrl+Alt+D 说话，松开出字";
 
-            // ===== 开机自动启动 =====
-            this.chkAutoStart.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.chkAutoStart.Text = "开机自动启动";
-            this.chkAutoStart.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F);
-            this.chkAutoStart.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(90)))), ((int)(((byte)(95)))), ((int)(((byte)(100)))));
-            this.chkAutoStart.Margin = new System.Windows.Forms.Padding(0, 2, 0, 2);
-            this.chkAutoStart.Name = "chkAutoStart";
-            this.chkAutoStart.CheckedChanged += new System.EventHandler(this.ChkAutoStart_CheckedChanged);
+            // ===== 广告区底部促销行 =====
+            this.lblPromo.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblPromo.Margin = new System.Windows.Forms.Padding(0, 4, 0, 0);
+            this.lblPromo.Font = new System.Drawing.Font("Microsoft YaHei UI", 7F);
+            this.lblPromo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(70)))), ((int)(((byte)(40)))));
+            this.lblPromo.TextAlign = System.Drawing.ContentAlignment.TopCenter;
+            this.lblPromo.Name = "lblPromo";
+            this.lblPromo.Text = "捐助98元送小白T9\n无线键盘一台";
 
             // ===== 折叠条 =====
             this.btnToggleAd.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnToggleAd.Margin = new System.Windows.Forms.Padding(0);
             this.btnToggleAd.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(250)))), ((int)(((byte)(240)))));
             this.btnToggleAd.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnToggleAd.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(225)))), ((int)(((byte)(210)))), ((int)(((byte)(190)))));
-            this.btnToggleAd.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.btnToggleAd.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(214)))), ((int)(((byte)(196)))));
+            this.btnToggleAd.Font = new System.Drawing.Font("Segoe UI", 8F);
             this.btnToggleAd.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(150)))), ((int)(((byte)(100)))), ((int)(((byte)(60)))));
             this.btnToggleAd.UseVisualStyleBackColor = false;
             this.btnToggleAd.Name = "btnToggleAd";
             this.btnToggleAd.Text = "<";
             this.btnToggleAd.Click += new System.EventHandler(this.btnToggleAd_Click);
 
-            // ===== 右侧广告：三张二维码竖排 =====
+            // ===== 广告区 =====
             this.adPanel.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.adPanel.Margin = new System.Windows.Forms.Padding(0);
             this.adPanel.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(250)))), ((int)(((byte)(240)))));
             this.adPanel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.adPanel.Margin = new System.Windows.Forms.Padding(0);
             this.adPanel.Name = "adPanel";
             this.adPanel.Controls.Add(this.adLayout);
 
             this.adLayout.Dock = System.Windows.Forms.DockStyle.Fill;
             this.adLayout.ColumnCount = 1;
-            this.adLayout.RowCount = 3;
-            this.adLayout.Padding = new System.Windows.Forms.Padding(10, 10, 10, 10);
+            this.adLayout.RowCount = 4;
+            this.adLayout.Padding = new System.Windows.Forms.Padding(8, 10, 8, 6);
             this.adLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             for (int i = 0; i < 3; i++)
                 this.adLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.3F));
+            this.adLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 44F));
             this.adLayout.Name = "adLayout";
             this.adLayout.Controls.Add(MakeAdCell(this.qrWechat, "微信打赏"), 0, 0);
             this.adLayout.Controls.Add(MakeAdCell(this.qrAlipay, "支付宝打赏"), 0, 1);
-            this.adLayout.Controls.Add(MakeAdCell(this.qrTaobao, "淘宝店铺", "捐助98元送小白T9无线键盘一台"), 0, 2);
+            this.adLayout.Controls.Add(MakeAdCell(this.qrTaobao, "淘宝店铺"), 0, 2);
+            this.adLayout.Controls.Add(this.lblPromo, 0, 3);
 
-            this.qrWechat.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.qrWechat.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
             this.qrWechat.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
             this.qrWechat.Image = global::t9s2t.Properties.Resources.dc09882c_1165_40a0_b42b_913b121e6299;
             this.qrWechat.Name = "qrWechat";
             this.qrWechat.TabStop = false;
 
-            this.qrAlipay.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.qrAlipay.Margin = new System.Windows.Forms.Padding(0, 4, 0, 4);
             this.qrAlipay.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
             this.qrAlipay.Image = global::t9s2t.Properties.Resources._0beffad9_8150_4b9c_849a_7960866759b1;
             this.qrAlipay.Name = "qrAlipay";
             this.qrAlipay.TabStop = false;
 
-            this.qrTaobao.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.qrTaobao.Margin = new System.Windows.Forms.Padding(0, 4, 0, 0);
             this.qrTaobao.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
             this.qrTaobao.Image = global::t9s2t.Properties.Resources.taobao_qrcode;
             this.qrTaobao.Name = "qrTaobao";
@@ -303,7 +309,7 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(247)))), ((int)(((byte)(250)))));
-            this.ClientSize = new System.Drawing.Size(612, 288);
+            this.ClientSize = new System.Drawing.Size(602, 292);
             this.Controls.Add(this.rootLayout);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
