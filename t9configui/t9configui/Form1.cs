@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -2132,68 +2132,40 @@ namespace t9configui
         }
 
         private void hxzs1_Click(object sender, EventArgs e)
-        {
-            string text = string.Empty;
-            string filePath = 快捷方式文件指向的目标目录.Text + "\\data\\xiaobai_simp.schema.yaml";
-
-
-            using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
-            {
-                using (StreamReader sr = new StreamReader(fs))
-                {
-                    text = sr.ReadToEnd();
-
-                    // 🎯 【核心修复】：匹配行首任意组合的空格和#号，一律替换为规范的带#号注释
-                    text = Regex.Replace(text,
-                        @"^[ \t#]*-\s*lua_filter@\*t9_preedit",
-                        @"    #- lua_filter@*t9_preedit",
-                        RegexOptions.Multiline);
-                }
-            }
-
-            using (FileStream fs = new FileStream(filePath, FileMode.Create, FileAccess.Write))
-            {
-                using (StreamWriter sw = new StreamWriter(fs))
-                {
-                    sw.Write(text);
-                }
-            }
-
-            SetInlinePreedit(false);
+        {{
+            // 编码展示：数字 = 打开注释转换过滤器；拼音 = 注释掉它
+            // 只改候选后面的注释，不碰输入框，避免把编码上屏
+            string filePath = Path.Combine(InstallDir, "data", "xiaobai_simp.schema.yaml");
+            try
+            {{
+                string text = System.IO.File.ReadAllText(filePath);
+                text = Regex.Replace(text,
+                    @"^[ \t#]*-\s*lua_filter@\*t9_code_comment.*$",
+                    "    - lua_filter@*t9_code_comment   # bmzs-shuzi",
+                    RegexOptions.Multiline);
+                System.IO.File.WriteAllText(filePath, text);
+            }}
+            catch {{ }}
             DeployNow();
-        }
+        }}
 
         private void hxzs2_Click(object sender, EventArgs e)
-        {
-            string text = string.Empty;
-            string filePath = 快捷方式文件指向的目标目录.Text + "\\data\\xiaobai_simp.schema.yaml";
-
-
-            using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
-            {
-                using (StreamReader sr = new StreamReader(fs))
-                {
-                    text = sr.ReadToEnd();
-
-                    // 🎯 【核心修复】：匹配行首任意组合的空格和#号，一律替换为干净放行的核心代码
-                    text = Regex.Replace(text,
-                        @"^[ \t#]*-\s*lua_filter@\*t9_preedit",
-                        @"    - lua_filter@*t9_preedit",
-                        RegexOptions.Multiline);
-                }
-            }
-
-            using (FileStream fs = new FileStream(filePath, FileMode.Create, FileAccess.Write))
-            {
-                using (StreamWriter sw = new StreamWriter(fs))
-                {
-                    sw.Write(text);
-                }
-            }
-
-            SetInlinePreedit(true);
+        {{
+            // 编码展示：数字 = 打开注释转换过滤器；拼音 = 注释掉它
+            // 只改候选后面的注释，不碰输入框，避免把编码上屏
+            string filePath = Path.Combine(InstallDir, "data", "xiaobai_simp.schema.yaml");
+            try
+            {{
+                string text = System.IO.File.ReadAllText(filePath);
+                text = Regex.Replace(text,
+                    @"^[ \t#]*-\s*lua_filter@\*t9_code_comment.*$",
+                    "    #    - lua_filter@*t9_code_comment   # bmzs-shuzi",
+                    RegexOptions.Multiline);
+                System.IO.File.WriteAllText(filePath, text);
+            }}
+            catch {{ }}
             DeployNow();
-        }
+        }}
 
         private void adPanel_Paint(object sender, PaintEventArgs e)
         {
