@@ -36,7 +36,7 @@
         }
 
         /// <summary>广告位每格：上面二维码，下面一行说明</summary>
-        private static System.Windows.Forms.Control MakeAdCell(System.Windows.Forms.PictureBox qr, string caption)
+        private static System.Windows.Forms.Control MakeAdCell(System.Windows.Forms.PictureBox qr, string caption, string sub = null)
         {
             var cell = new System.Windows.Forms.TableLayoutPanel();
             cell.ColumnCount = 1;
@@ -45,7 +45,7 @@
             cell.Margin = new System.Windows.Forms.Padding(0);
             cell.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             cell.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            cell.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 18F));
+            cell.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, sub == null ? 18F : 40F));
 
             qr.Dock = System.Windows.Forms.DockStyle.Fill;
             qr.Margin = new System.Windows.Forms.Padding(0);
@@ -58,6 +58,12 @@
             lbl.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(120)))), ((int)(((byte)(110)))), ((int)(((byte)(100)))));
             lbl.Text = caption;
             cell.Controls.Add(lbl, 0, 1);
+            if (sub != null)
+            {
+                lbl.Text = caption + "\n" + sub;
+                lbl.Font = new System.Drawing.Font("Microsoft YaHei UI", 7.5F);
+                lbl.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(70)))), ((int)(((byte)(40)))));
+            }
             return cell;
         }
 
@@ -78,6 +84,7 @@
             this.btnDownloadModel = new System.Windows.Forms.Button();
             this.btnDeleteModel = new System.Windows.Forms.Button();
             this.lblHint = new System.Windows.Forms.Label();
+            this.chkAutoStart = new System.Windows.Forms.CheckBox();
             this.btnToggleAd = new System.Windows.Forms.Button();
             this.adPanel = new System.Windows.Forms.Panel();
             this.adLayout = new System.Windows.Forms.TableLayoutPanel();
@@ -116,19 +123,21 @@
             // ===== 内容区 =====
             this.contentLayout.Dock = System.Windows.Forms.DockStyle.Fill;
             this.contentLayout.ColumnCount = 1;
-            this.contentLayout.RowCount = 5;
+            this.contentLayout.RowCount = 6;
             this.contentLayout.Padding = new System.Windows.Forms.Padding(20, 16, 20, 16);
             this.contentLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 56F));
             this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 54F));
             this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 56F));
+            this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 32F));
             this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.contentLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 28F));
             this.contentLayout.Name = "contentLayout";
             this.contentLayout.Controls.Add(this.headerLayout, 0, 0);
             this.contentLayout.Controls.Add(this.statusPanel, 0, 1);
             this.contentLayout.Controls.Add(this.buttonLayout, 0, 2);
-            this.contentLayout.Controls.Add(this.lblHint, 0, 4);
+            this.contentLayout.Controls.Add(this.chkAutoStart, 0, 3);
+            this.contentLayout.Controls.Add(this.lblHint, 0, 5);
 
             // ===== 顶部：图标 + 标题 + 引擎 =====
             this.headerLayout.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -227,6 +236,15 @@
             this.lblHint.Name = "lblHint";
             this.lblHint.Text = "快捷键：按住 Ctrl+Alt+D 说话，松开出字";
 
+            // ===== 开机自动启动 =====
+            this.chkAutoStart.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkAutoStart.Text = "开机自动启动";
+            this.chkAutoStart.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F);
+            this.chkAutoStart.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(90)))), ((int)(((byte)(95)))), ((int)(((byte)(100)))));
+            this.chkAutoStart.Margin = new System.Windows.Forms.Padding(0, 2, 0, 2);
+            this.chkAutoStart.Name = "chkAutoStart";
+            this.chkAutoStart.CheckedChanged += new System.EventHandler(this.ChkAutoStart_CheckedChanged);
+
             // ===== 折叠条 =====
             this.btnToggleAd.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnToggleAd.Margin = new System.Windows.Forms.Padding(0);
@@ -258,7 +276,7 @@
             this.adLayout.Name = "adLayout";
             this.adLayout.Controls.Add(MakeAdCell(this.qrWechat, "微信打赏"), 0, 0);
             this.adLayout.Controls.Add(MakeAdCell(this.qrAlipay, "支付宝打赏"), 0, 1);
-            this.adLayout.Controls.Add(MakeAdCell(this.qrTaobao, "淘宝店铺"), 0, 2);
+            this.adLayout.Controls.Add(MakeAdCell(this.qrTaobao, "淘宝店铺", "捐助98元送小白T9无线键盘一台"), 0, 2);
 
             this.qrWechat.Dock = System.Windows.Forms.DockStyle.Fill;
             this.qrWechat.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
@@ -285,7 +303,7 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(247)))), ((int)(((byte)(250)))));
-            this.ClientSize = new System.Drawing.Size(612, 272);
+            this.ClientSize = new System.Drawing.Size(612, 288);
             this.Controls.Add(this.rootLayout);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));

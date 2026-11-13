@@ -248,18 +248,8 @@ namespace t9s2t
             trayIcon.ContextMenuStrip = menu;
             trayIcon.DoubleClick += (s, ev) => ForceShowMainWindow();
 
-            chkAutoStart = new CheckBox
-            {
-                Text = "开机自动启动",
-                Location = new Point(30, 162),
-                Size = new Size(300, 24),
-                Font = new Font("Segoe UI", 9F),
-                ForeColor = Color.FromArgb(80, 80, 80),
-                Checked = ResolveAutoStartOnStartup()
-            };
-            chkAutoStart.CheckedChanged += ChkAutoStart_CheckedChanged;
-            this.Controls.Add(chkAutoStart);
-            chkAutoStart.BringToFront();
+            // 「开机自动启动」由 InitializeComponent 建好并放进行布局，这里只同步状态
+            try { chkAutoStart.Checked = ResolveAutoStartOnStartup(); } catch { }
 
             // 尽早装好键盘钩子与麦克风：首启要下载 258MB 模型，如果等下载完再装钩子，
             // 整个下载过程 Ctrl+Alt+D 都不响应。StartRecording 内部已判空 engine，提前装是安全的。
@@ -538,7 +528,7 @@ namespace t9s2t
         private bool _adCollapsed = false;
         private const int AdExpandedWidth = 612;
         private const int AdCollapsedWidth = 402;
-        private const int FormHeight = 272;  // 与 Designer 中的 ClientSize.Height 保持一致
+        private const int FormHeight = 288;  // 与 Designer 中的 ClientSize.Height 保持一致
 
         private void btnToggleAd_Click(object sender, EventArgs e)
         {
