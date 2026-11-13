@@ -1,6 +1,6 @@
 -- 小白T9 · 候选编码显示：拼音 / 数字
--- 开关放在用户目录 %APPDATA%\Rime\bmzs.txt：内容 1 = 数字，0 或不存在 = 拼音。
--- 这样不用改安装目录里的方案文件，也就不需要重新部署。
+-- 开关：%APPDATA%\Rime\bmzs.txt  内容 1 = 数字，0/不存在 = 拼音
+-- 注释实际格式是 "ran;aaa" 这种（拼音;附加标记），只取分号前那段来显示。
 local map = {
   a = "8", b = "8", c = "8",
   d = "9", e = "9", f = "9",
@@ -32,10 +32,15 @@ local M = {}
 function M.func(input, env)
   local digits = digitsEnabled()
   for cand in input:iter() do
-    if digits then
-      local comment = cand.comment
-      if comment and comment ~= "" and comment:match("^[a-z ]+$") then
-        cand:get_genuine().comment = comment:gsub("%a", function(ch) return map[ch] or ch end)
+    local comment = cand.comment
+    if comment and comment ~= "" then
+      -- 只保留分号前的拼音部分
+      local head = comment:match("^([^;]*)")
+      if head and head ~= "" and head:match("^[a-z ]+$") then
+        if digits then
+          head = head:gsub("%a", function(ch) return map[ch] or ch end)
+        end
+        cand:get_genuine().comment = head
       end
     end
     yield(cand)
