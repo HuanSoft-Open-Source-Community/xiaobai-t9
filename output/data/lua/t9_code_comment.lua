@@ -1,5 +1,6 @@
--- 小白T9 · 候选编码显示为数字
--- 只改候选后面的注释（拼音 → 九键数字），不碰预编辑，不会影响输入。
+-- 小白T9 · 候选编码显示：拼音 / 数字
+-- 开关放在用户目录 %APPDATA%\Rime\bmzs.txt：内容 1 = 数字，0 或不存在 = 拼音。
+-- 这样不用改安装目录里的方案文件，也就不需要重新部署。
 local map = {
   a = "8", b = "8", c = "8",
   d = "9", e = "9", f = "9",
@@ -11,15 +12,31 @@ local map = {
   w = "3", x = "3", y = "3", z = "3",
 }
 
+local flagPath = nil
+
+local function digitsEnabled()
+  if not flagPath then
+    local home = os.getenv("APPDATA")
+    if not home then return false end
+    flagPath = home .. "\\Rime\\bmzs.txt"
+  end
+  local f = io.open(flagPath, "r")
+  if not f then return false end
+  local s = f:read("*a") or ""
+  f:close()
+  return (s:gsub("%s", "") == "1")
+end
+
 local M = {}
 
 function M.func(input, env)
+  local digits = digitsEnabled()
   for cand in input:iter() do
-    local comment = cand.comment
-    if comment and comment ~= "" and comment:match("^[a-z ]+$") then
-      local converted = comment:gsub("%a", function(ch) return map[ch] or ch end)
-      local genuine = cand:get_genuine()
-      genuine.comment = converted
+    if digits then
+      local comment = cand.comment
+      if comment and comment ~= "" and comment:match("^[a-z ]+$") then
+        cand:get_genuine().comment = comment:gsub("%a", function(ch) return map[ch] or ch end)
+      end
     end
     yield(cand)
   end

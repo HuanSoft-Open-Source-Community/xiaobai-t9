@@ -2133,38 +2133,32 @@ namespace t9configui
 
         private void hxzs1_Click(object sender, EventArgs e)
         {{
-            // 编码展示：数字 = 打开注释转换过滤器；拼音 = 注释掉它
-            // 只改候选后面的注释，不碰输入框，避免把编码上屏
-            string filePath = Path.Combine(InstallDir, "data", "xiaobai_simp.schema.yaml");
+            // 编码展示只影响候选后面的注释，开关写在 %APPDATA%\Rime\bmzs.txt，
+            // 不动安装目录的方案文件，也就不需要重新部署
             try
             {{
-                string text = System.IO.File.ReadAllText(filePath);
-                text = Regex.Replace(text,
-                    @"^[ \t#]*-\s*lua_filter@\*t9_code_comment.*$",
-                    "    - lua_filter@*t9_code_comment   # bmzs-shuzi",
-                    RegexOptions.Multiline);
-                System.IO.File.WriteAllText(filePath, text);
+                string dir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rime");
+                Directory.CreateDirectory(dir);
+                System.IO.File.WriteAllText(Path.Combine(dir, "bmzs.txt"), "1");
+                _deployLabel.Text = "编码展示已切换为数字（重新打字即可生效）";
             }}
             catch {{ }}
-            DeployNow();
         }}
 
         private void hxzs2_Click(object sender, EventArgs e)
         {{
-            // 编码展示：数字 = 打开注释转换过滤器；拼音 = 注释掉它
-            // 只改候选后面的注释，不碰输入框，避免把编码上屏
-            string filePath = Path.Combine(InstallDir, "data", "xiaobai_simp.schema.yaml");
+            // 编码展示只影响候选后面的注释，开关写在 %APPDATA%\Rime\bmzs.txt，
+            // 不动安装目录的方案文件，也就不需要重新部署
             try
             {{
-                string text = System.IO.File.ReadAllText(filePath);
-                text = Regex.Replace(text,
-                    @"^[ \t#]*-\s*lua_filter@\*t9_code_comment.*$",
-                    "    #    - lua_filter@*t9_code_comment   # bmzs-shuzi",
-                    RegexOptions.Multiline);
-                System.IO.File.WriteAllText(filePath, text);
+                string dir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rime");
+                Directory.CreateDirectory(dir);
+                System.IO.File.WriteAllText(Path.Combine(dir, "bmzs.txt"), "0");
+                _deployLabel.Text = "编码展示已切换为拼音（重新打字即可生效）";
             }}
             catch {{ }}
-            DeployNow();
         }}
 
         private void adPanel_Paint(object sender, PaintEventArgs e)
