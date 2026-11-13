@@ -49,7 +49,7 @@
             cell.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, sub == null ? 20F : 36F));
 
             qr.Dock = System.Windows.Forms.DockStyle.Fill;
-            qr.Margin = new System.Windows.Forms.Padding(6, 2, 6, 2);
+            qr.Margin = new System.Windows.Forms.Padding(2, 2, 2, 2);
             cell.Controls.Add(qr, 0, 0);
 
             var lbl = new System.Windows.Forms.Label();
@@ -252,10 +252,10 @@
 
             // ===== 广告区底部促销行 =====
             this.lblPromo.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lblPromo.Margin = new System.Windows.Forms.Padding(0, 4, 0, 0);
-            this.lblPromo.Font = new System.Drawing.Font("Microsoft YaHei UI", 7F);
+            this.lblPromo.Margin = new System.Windows.Forms.Padding(4, 6, 4, 4);
+            this.lblPromo.Font = new System.Drawing.Font("Microsoft YaHei UI", 7.5F);
             this.lblPromo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(70)))), ((int)(((byte)(40)))));
-            this.lblPromo.TextAlign = System.Drawing.ContentAlignment.TopCenter;
+            this.lblPromo.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.lblPromo.Name = "lblPromo";
             this.lblPromo.Text = "捐助98元送小白T9\n无线键盘一台";
 
@@ -281,18 +281,18 @@
             this.adPanel.Controls.Add(this.adLayout);
 
             this.adLayout.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.adLayout.ColumnCount = 1;
-            this.adLayout.RowCount = 4;
+            this.adLayout.ColumnCount = 2;
+            this.adLayout.RowCount = 2;
             this.adLayout.Padding = new System.Windows.Forms.Padding(8, 10, 8, 6);
-            this.adLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            for (int i = 0; i < 3; i++)
-                this.adLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.3F));
-            this.adLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 44F));
+            this.adLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.adLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.adLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.adLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.adLayout.Name = "adLayout";
             this.adLayout.Controls.Add(MakeAdCell(this.qrWechat, "微信打赏"), 0, 0);
-            this.adLayout.Controls.Add(MakeAdCell(this.qrAlipay, "支付宝打赏"), 0, 1);
-            this.adLayout.Controls.Add(MakeAdCell(this.qrTaobao, "淘宝店铺"), 0, 2);
-            this.adLayout.Controls.Add(this.lblPromo, 0, 3);
+            this.adLayout.Controls.Add(MakeAdCell(this.qrAlipay, "支付宝打赏"), 1, 0);
+            this.adLayout.Controls.Add(MakeAdCell(this.qrTaobao, "淘宝店铺"), 0, 1);
+            this.adLayout.Controls.Add(this.lblPromo, 1, 1);
 
             this.qrWechat.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
             this.qrWechat.Image = global::t9s2t.Properties.Resources.dc09882c_1165_40a0_b42b_913b121e6299;
