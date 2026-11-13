@@ -674,22 +674,43 @@ namespace t9configui
         }
 
         /// <summary>把各方案文件的内容算成一个指纹，用来判断这次点击有没有真的改变设置</summary>
+        private static void AppendHash(System.Text.StringBuilder sb, string path)
+        {
+            try
+            {
+                byte[] bytes = System.IO.File.ReadAllBytes(path);
+                using (var md5 = System.Security.Cryptography.MD5.Create())
+                    sb.Append(path).Append(':')
+                      .Append(BitConverter.ToString(md5.ComputeHash(bytes)))
+                      .Append(';');
+            }
+            catch { }
+        }
+
         private string SchemaStamp()
         {
             try
             {
                 var sb = new System.Text.StringBuilder();
+
+                // 方案文件在安装目录
                 string dir = Path.Combine(InstallDir, "data");
                 if (!Directory.Exists(dir)) return null;
                 foreach (string f in Directory.GetFiles(dir, "*.schema.yaml"))
+                    AppendHash(sb, f);
+
+                // 用户补丁在 %APPDATA%\Rime（候选数量、拼音显示、联想提示等都写这里），
+                // 只比方案文件会误判成"没变化"，于是部署被跳过
+                string userDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rime");
+                if (Directory.Exists(userDir))
                 {
-                    // 必须比内容而不是时间戳：按钮无论如何都会重写文件，时间戳每次都变
-                    byte[] bytes = System.IO.File.ReadAllBytes(f);
-                    using (var md5 = System.Security.Cryptography.MD5.Create())
-                        sb.Append(f).Append(':')
-                          .Append(BitConverter.ToString(md5.ComputeHash(bytes)))
-                          .Append(';');
+                    foreach (string f in Directory.GetFiles(userDir, "*.custom.yaml"))
+                        AppendHash(sb, f);
+                    string def = Path.Combine(userDir, "default.custom.yaml");
+                    if (System.IO.File.Exists(def)) AppendHash(sb, def);
                 }
+
                 return sb.ToString();
             }
             catch { return null; }
