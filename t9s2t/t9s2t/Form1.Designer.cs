@@ -17,7 +17,7 @@
         private System.Windows.Forms.TableLayoutPanel rootLayout;
         private System.Windows.Forms.TableLayoutPanel contentLayout;
         private System.Windows.Forms.TableLayoutPanel headerLayout;
-        private System.Windows.Forms.FlowLayoutPanel buttonLayout;
+        private System.Windows.Forms.TableLayoutPanel buttonLayout;
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.Label lblHint;
         private System.Windows.Forms.Label lblPromo;
@@ -83,7 +83,7 @@
             this.lblEngine = new System.Windows.Forms.Label();
             this.statusPanel = new System.Windows.Forms.Panel();
             this.lblStatus = new System.Windows.Forms.Label();
-            this.buttonLayout = new System.Windows.Forms.FlowLayoutPanel();
+            this.buttonLayout = new System.Windows.Forms.TableLayoutPanel();
             this.btnDownloadModel = new System.Windows.Forms.Button();
             this.btnDeleteModel = new System.Windows.Forms.Button();
             this.lblHint = new System.Windows.Forms.Label();
@@ -194,16 +194,20 @@
 
             // ===== 按钮行 =====
             this.buttonLayout.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.buttonLayout.FlowDirection = System.Windows.Forms.FlowDirection.LeftToRight;
-            this.buttonLayout.WrapContents = false;
+            this.buttonLayout.ColumnCount = 3;
+            this.buttonLayout.RowCount = 1;
             this.buttonLayout.Margin = new System.Windows.Forms.Padding(0);
             this.buttonLayout.Padding = new System.Windows.Forms.Padding(0);
+            this.buttonLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.buttonLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 10F));
+            this.buttonLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.buttonLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.buttonLayout.Name = "buttonLayout";
-            this.buttonLayout.Controls.Add(this.btnDownloadModel);
-            this.buttonLayout.Controls.Add(this.btnDeleteModel);
+            this.buttonLayout.Controls.Add(this.btnDownloadModel, 0, 0);
+            this.buttonLayout.Controls.Add(this.btnDeleteModel, 2, 0);
 
-            this.btnDownloadModel.Size = new System.Drawing.Size(168, 38);
-            this.btnDownloadModel.Margin = new System.Windows.Forms.Padding(0, 0, 10, 0);
+            this.btnDownloadModel.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnDownloadModel.Margin = new System.Windows.Forms.Padding(0);
             this.btnDownloadModel.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(46)))), ((int)(((byte)(116)))), ((int)(((byte)(181)))));
             this.btnDownloadModel.ForeColor = System.Drawing.Color.White;
             this.btnDownloadModel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
@@ -215,7 +219,7 @@
             this.btnDownloadModel.Text = "下载模型";
             this.btnDownloadModel.Click += new System.EventHandler(this.btnDownloadModel_Click);
 
-            this.btnDeleteModel.Size = new System.Drawing.Size(104, 38);
+            this.btnDeleteModel.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnDeleteModel.Margin = new System.Windows.Forms.Padding(0);
             this.btnDeleteModel.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(242)))), ((int)(((byte)(245)))));
             this.btnDeleteModel.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(100)))), ((int)(((byte)(100)))));
