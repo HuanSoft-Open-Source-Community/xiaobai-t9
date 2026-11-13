@@ -544,10 +544,39 @@ namespace t9configui
             ApplyModernTheme();
         }
 
-        /// <summary>本程序所在目录，即输入法安装目录</summary>
+        /// <summary>
+        /// 输入法真正的安装目录。
+        /// 不能直接用自己的 BaseDirectory：用户可能从 output\ 或别处打开这个 exe，
+        /// 那样改的是那个目录里的 data，而不是正在运行的输入法用的 data。
+        /// 优先读注册表里 Weasel 记录的安装根目录。
+        /// </summary>
         private static string InstallDir
         {
-            get { return AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'); }
+            get
+            {
+                try
+                {
+                    foreach (var path in new[]
+                    {
+                        @"Software\WOW6432Node\Rime\Weasel",
+                        @"Software\Rime\Weasel"
+                    })
+                    {
+                        using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(path))
+                        {
+                            if (k == null) continue;
+                            var root = k.GetValue("WeaselRoot") as string;
+                            if (!string.IsNullOrEmpty(root) && System.IO.Directory.Exists(root))
+                                return root.TrimEnd('\\');
+                            var dir = k.GetValue("InstallDir") as string;
+                            if (!string.IsNullOrEmpty(dir) && System.IO.Directory.Exists(dir))
+                                return dir.TrimEnd('\\');
+                        }
+                    }
+                }
+                catch { }
+                return AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+            }
         }
 
         /// <summary>调用 WeaselDeployer 重新部署，不再依赖开始菜单快捷方式</summary>
@@ -587,6 +616,17 @@ namespace t9configui
                     return;
                 }
                 _lastDeployHash = hash;
+
+                // 关键：WeaselServer 在跑的时候 deployer 会卡住不结束，
+                // 必须先停服务；部署完成后在 FinishDeploy 里再拉起来
+                try
+                {
+                    foreach (var sv in Process.GetProcessesByName("WeaselServer"))
+                    {
+                        try { sv.Kill(); sv.WaitForExit(3000); } catch { }
+                    }
+                }
+                catch { }
 
                 _deployProc = Process.Start(new ProcessStartInfo(deployer, "/deploy")
                 {
@@ -753,6 +793,17 @@ namespace t9configui
 
         private void FinishDeploy(bool ok)
         {
+            // 部署期间服务是停的，这里负责恢复，否则用户打不了字
+            try
+            {
+                if (Process.GetProcessesByName("WeaselServer").Length == 0)
+                {
+                    string server = Path.Combine(InstallDir, "WeaselServer.exe");
+                    if (System.IO.File.Exists(server)) Process.Start(server);
+                }
+            }
+            catch { }
+
             if (_deployPanel == null || !_deployPanel.Visible) return;
 
             _deployBar.Visible = false;

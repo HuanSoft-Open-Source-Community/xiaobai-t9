@@ -36,8 +36,9 @@ function M.func(input, env)
     if comment and comment ~= "" then
       -- 只保留分号前的拼音部分
       local head = comment:match("^([^;]*)")
-      if head and head ~= "" and head:match("^[a-z ]+$") then
+      if head and head ~= "" then
         if digits then
+          -- 注释里可能带 ' 或空格做分隔，只替换字母，分隔符原样保留
           head = head:gsub("%a", function(ch) return map[ch] or ch end)
         end
         cand:get_genuine().comment = head

@@ -48,11 +48,11 @@ engine:
     - punct_translator
     - table_translator@custom_phrase
     - script_translator
-    - lua_translator@time_translator
   filters:
     - simplifier
     - uniquifier
-#    - lua_filter@*t9_preedit
+    - lua_filter@*t9_code_comment   # bmzs-shuzi
+    #- lua_filter@*t9_preedit
 #    - lua_filter@single_char_first_filter
 #    - lua_filter@*super_comment_preedit
 
@@ -71,7 +71,7 @@ engine:
 speller:
   use_space: false
   alphabet: 0123456789   # 用于编码的可输入字符
-  #delimiter: "7"
+  delimiter: "7"
   algebra:
     - erase/^xx$/
     - abbrev/^([a-z]).+$/$1/
@@ -200,7 +200,7 @@ speller:
     - xform/^x/3/
     - xform/^y/3/
     - xform/^z/3/
-    - xform/^;/7/
+    #- xform/^;/7/
     
     - xform/a/8/
     - xform/b/8/
@@ -228,7 +228,7 @@ speller:
     - xform/x/3/
     - xform/y/3/
     - xform/z/3/
-    - xform/;/7/
+    #- xform/;/7/
     
 
 
