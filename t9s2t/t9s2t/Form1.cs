@@ -347,13 +347,7 @@ namespace t9s2t
         /// <summary>状态框宽度跟随窗口，别把「按 Ctrl+Alt+D 说话」这种长提示截掉</summary>
         private void FitStatusPanel()
         {
-            try
-            {
-                if (statusPanel == null) return;
-                int w = ClientSize.Width - statusPanel.Left - 29;
-                if (w > 120) statusPanel.Width = w;
-            }
-            catch { }
+            // 新版界面用 TableLayoutPanel 自动布局，这里不再需要手工调宽度
         }
 
         private void ForceShowMainWindow()
@@ -542,9 +536,9 @@ namespace t9s2t
         #region 广告面板折叠
 
         private bool _adCollapsed = false;
-        private const int AdExpandedWidth = 900;
-        private const int AdCollapsedWidth = 365;
-        private const int FormHeight = 232;  // 与 Designer 中的 ClientSize.Height 保持一致
+        private const int AdExpandedWidth = 612;
+        private const int AdCollapsedWidth = 402;
+        private const int FormHeight = 272;  // 与 Designer 中的 ClientSize.Height 保持一致
 
         private void btnToggleAd_Click(object sender, EventArgs e)
         {
@@ -555,22 +549,16 @@ namespace t9s2t
 
         private void SetAdPanelCollapsed(bool collapsed)
         {
-            if (collapsed)
+            try
             {
-                adPanel.Visible = false;
-                btnToggleAd.Text = ">";
-                btnToggleAd.Location = new Point(340, 110);
-                this.ClientSize = new Size(AdCollapsedWidth, FormHeight);
-                FitStatusPanel();
+                // 用列宽控制，不再靠控件坐标，怎么缩放都不会错位
+                rootLayout.ColumnStyles[1].Width = 22F;
+                rootLayout.ColumnStyles[2].Width = collapsed ? 0F : 210F;
+                adPanel.Visible = !collapsed;
+                btnToggleAd.Text = collapsed ? ">" : "<";
+                this.ClientSize = new Size(collapsed ? AdCollapsedWidth : AdExpandedWidth, FormHeight);
             }
-            else
-            {
-                adPanel.Visible = true;
-                btnToggleAd.Text = "<";
-                btnToggleAd.Location = new Point(340, 110);
-                this.ClientSize = new Size(AdExpandedWidth, FormHeight);
-                FitStatusPanel();
-            }
+            catch { }
         }
 
         private void SaveAdPanelState()
