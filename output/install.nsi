@@ -151,6 +151,8 @@ uninst:
   nsExec::ExecToLog 'taskkill /F /IM t9configui.exe'
   nsExec::ExecToLog 'taskkill /F /IM t9skin.exe'
   nsExec::ExecToLog 'taskkill /F /IM update.exe'
+  nsExec::ExecToLog 'taskkill /F /IM WeaselServer.exe'
+  nsExec::ExecToLog 'taskkill /F /IM WeaselDeployer.exe'
   nsExec::ExecToLog 'taskkill /F /IM t9s2t.exe'
   Sleep 500
   ; Backup data directory from previous installation, user files may exist
@@ -206,6 +208,8 @@ Section "Weasel"
   nsExec::ExecToLog 'taskkill /F /IM t9configui.exe'
   nsExec::ExecToLog 'taskkill /F /IM t9skin.exe'
   nsExec::ExecToLog 'taskkill /F /IM update.exe'
+  nsExec::ExecToLog 'taskkill /F /IM WeaselServer.exe'
+  nsExec::ExecToLog 'taskkill /F /IM WeaselDeployer.exe'
   Sleep 500
 
   ; Write the new installation path into the registry
