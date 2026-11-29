@@ -210,6 +210,22 @@ namespace t9configui
 
         private bool IsPreeditCode()
         {
+            // 注册表是主开关（Server 每次按键读它，改完立即生效）
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Rime\Weasel"))
+                {
+                    object v = k == null ? null : k.GetValue("PreeditCode");
+                    if (v is int)
+                    {
+                        int n = (int)v;
+                        if (n == 1) return true;
+                        if (n == 2) return false;
+                    }
+                }
+            }
+            catch { }
+            // 没设置过就按 yaml 的现状显示
             try
             {
                 string p = PreeditYamlPath();
@@ -224,17 +240,31 @@ namespace t9configui
 
         private void SetPreeditCode(bool on)
         {
-            string val = on ? "code" : "composition";
-            int n = PatchPreeditType(Path.Combine(appdata, "Rime", "weasel.yaml"), val);
-            n += PatchPreeditType(Path.Combine(InstallDir, "data", "weasel.yaml"), val);
-            if (n == 0)
+            // 1) 主开关：注册表。Server 每次按键读它，不用重启也不用重新部署
+            bool regOk = false;
+            try
             {
-                MessageBox.Show("没找到 weasel.yaml，请先执行一次「重新部署」再试。",
-                                "小白T9输入法", MessageBoxButtons.OK,
-                                MessageBoxIcon.Information);
-                return;
+                using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Rime\Weasel"))
+                {
+                    if (k != null)
+                    {
+                        k.SetValue("PreeditCode", on ? 1 : 2,
+                                   Microsoft.Win32.RegistryValueKind.DWord);
+                        regOk = true;
+                    }
+                }
             }
-            RestartServer();
+            catch { }
+
+            // 2) 同步写 yaml，作为重装/新设备上的默认值
+            string val = on ? "code" : "composition";
+            PatchPreeditType(Path.Combine(appdata, "Rime", "weasel.yaml"), val);
+            PatchPreeditType(Path.Combine(InstallDir, "data", "weasel.yaml"), val);
+
+            if (!regOk)
+                MessageBox.Show("写入注册表失败，开关可能不生效。请以管理员身份运行本程序。",
+                                "小白T9输入法", MessageBoxButtons.OK,
+                                MessageBoxIcon.Warning);
         }
 
         private int PatchPreeditType(string path, string val)

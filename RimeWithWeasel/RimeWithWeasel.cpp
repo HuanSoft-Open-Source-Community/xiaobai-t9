@@ -830,6 +830,25 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
   if (rime_api->get_context(session_id, &ctx)) {
     if (is_composing) {
       actions.insert("ctx");
+      // 顶部编码提示开关（t9configui 写入 HKCU\Software\Rime\Weasel\
+      // PreeditCode）：1 = 强制 code（显示候选编码/拼音），2 = 强制
+      // composition（显示原始输入码），其它/缺失 = 沿用 weasel.yaml。
+      // 每次 UI 更新都读一次，所以拨开关后下一次按键就生效，无需重启。
+      {
+        DWORD _ph = 0;
+        DWORD _ph_sz = sizeof(_ph);
+        HKEY _ph_key = NULL;
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Rime\\Weasel", 0,
+                          KEY_QUERY_VALUE, &_ph_key) == ERROR_SUCCESS) {
+          bool _has = RegQueryValueExW(_ph_key, L"PreeditCode", NULL, NULL,
+                                       (LPBYTE)&_ph, &_ph_sz) == ERROR_SUCCESS;
+          RegCloseKey(_ph_key);
+          if (_has && _ph == 1)
+            session_status.style.preedit_type = UIStyle::PREVIEW_CODE;
+          else if (_has && _ph == 2)
+            session_status.style.preedit_type = UIStyle::COMPOSITION;
+        }
+      }
       switch (session_status.style.preedit_type) {
         case UIStyle::PREVIEW:
           if (ctx.commit_text_preview != NULL) {
