@@ -154,6 +154,9 @@ uninst:
   nsExec::ExecToLog 'taskkill /F /IM WeaselServer.exe'
   nsExec::ExecToLog 'taskkill /F /IM WeaselDeployer.exe'
   nsExec::ExecToLog 'taskkill /F /IM t9s2t.exe'
+  ; 【防竞态】安装全程禁用看门狗任务，避免它在 File 覆盖间隙把旧 server 拉起来
+  ; 重新锁文件；尾声统一启动新版 server 后再启用
+  nsExec::ExecToLog '"$SYSDIR\schtasks.exe" /Change /TN "XiaoBaiT9\WeaselWatchdog" /Disable'
   Sleep 500
   ; Backup data directory from previous installation, user files may exist
   ReadRegStr $R1 HKLM "Software\Rime\Weasel" "WeaselRoot"
@@ -183,6 +186,8 @@ call_uninstaller:
   Delete "$R1\data\defaultbg\*.*"
   Delete "$R1\data\*.*"
   Delete "$R1\*.*"
+  Delete "$R1\ARM64\*.*"
+  RMDir "$R1\ARM64"
   RMDir "$R1\data\opencc"
   RMDir "$R1\data\preview"
   RMDir "$R1\data\defaultbg"
@@ -279,6 +284,27 @@ program_files:
   ${EndIf}
   ; Always install 32-bit core components (x64 rime.dll has STATUS_STACK_BUFFER_OVERRUN crash bug)
   ; 注意：ARM64 系统会在下方用原生（ARM64）版本覆盖 WeaselServer/rime.dll/WinSparkle.dll
+  ; 【覆盖加固】Windows 允许 rename 正在运行的 exe，但 File 覆盖被锁文件时
+  ; SetOverwrite try 会静默跳过。先 Rename 挪开旧文件（运行中的进程继续持有
+  ; 旧名字直至退出），新文件才写得进去。看门狗每 1 分钟拉起一次 Server，
+  ; taskkill 之后单靠删/覆盖都可能被它重新锁住。
+  ClearErrors
+  Rename "$INSTDIR\WeaselServer.exe" "$INSTDIR\WeaselServer.exe.old"
+  IfErrors 0 +2
+  Delete "$INSTDIR\WeaselServer.exe"
+  ClearErrors
+  Rename "$INSTDIR\WeaselDeployer.exe" "$INSTDIR\WeaselDeployer.exe.old"
+  IfErrors 0 +2
+  Delete "$INSTDIR\WeaselDeployer.exe"
+  ClearErrors
+  Rename "$INSTDIR\rime.dll" "$INSTDIR\rime.dll.old"
+  IfErrors 0 +2
+  Delete "$INSTDIR\rime.dll"
+  ClearErrors
+  Rename "$INSTDIR\WinSparkle.dll" "$INSTDIR\WinSparkle.dll.old"
+  IfErrors 0 +2
+  Delete "$INSTDIR\WinSparkle.dll"
+  ClearErrors
   File "Win32\WeaselDeployer.exe"
   File "Win32\WeaselServer.exe"
   File "Win32\rime.dll"
@@ -292,6 +318,23 @@ program_files:
   ; 产物由 `build.bat arm64` 生成；/nonfatal：缺失时退回根目录 32 位服务端。
   ${If} ${IsNativeARM64}
     SetOutPath $INSTDIR\ARM64
+  ; 【覆盖加固】Windows 允许 rename 正在运行的 exe，但 File 覆盖被锁文件时
+  ; SetOverwrite try 会静默跳过。先 Rename 挪开旧文件（运行中的进程继续持有
+  ; 旧名字直至退出），新文件才写得进去。看门狗每 1 分钟拉起一次 Server，
+  ; taskkill 之后单靠删/覆盖都可能被它重新锁住。
+    ClearErrors
+    Rename "$INSTDIR\ARM64\WeaselServer.exe" "$INSTDIR\ARM64\WeaselServer.exe.old"
+    IfErrors 0 +2
+    Delete "$INSTDIR\ARM64\WeaselServer.exe"
+    ClearErrors
+    Rename "$INSTDIR\ARM64\rime.dll" "$INSTDIR\ARM64\rime.dll.old"
+    IfErrors 0 +2
+    Delete "$INSTDIR\ARM64\rime.dll"
+    ClearErrors
+    Rename "$INSTDIR\ARM64\WinSparkle.dll" "$INSTDIR\ARM64\WinSparkle.dll.old"
+    IfErrors 0 +2
+    Delete "$INSTDIR\ARM64\WinSparkle.dll"
+    ClearErrors
     File /nonfatal "ARM64\WeaselServer.exe"
     File /nonfatal "ARM64\rime.dll"
     File /nonfatal "ARM64\WinSparkle.dll"
@@ -431,8 +474,18 @@ program_files:
   deploy_silently:
   ExecWait "$INSTDIR\WeaselDeployer.exe /deploy"
   deploy_done:
+  ; 清理被 rename 挪开的旧文件（进程未退会删失败，ClearErrors 容错，下次安装再清）
+  nsExec::ExecToLog 'taskkill /F /IM WeaselServer.exe'
+  Sleep 1500
+  ClearErrors
+  Delete "$INSTDIR\*.old"
+  Delete "$INSTDIR\ARM64\*.old"
+  ClearErrors
+
   ; Start WeaselServer (后台运行)
   Exec "$R8"
+  ; 恢复看门狗
+  nsExec::ExecToLog '"$SYSDIR\schtasks.exe" /Change /TN "XiaoBaiT9\WeaselWatchdog" /Enable' 
   ; 安装完成后强制检查一次更新
 Sleep 1500
 ; 不等待：update.exe 带 /installer 会自己退出，卡住也不影响安装
