@@ -178,10 +178,12 @@ call_uninstaller:
   ; Remove files and uninstaller
   Delete "$R1\data\opencc\*.*"
   Delete "$R1\data\preview\*.*"
+  Delete "$R1\data\defaultbg\*.*"
   Delete "$R1\data\*.*"
   Delete "$R1\*.*"
   RMDir "$R1\data\opencc"
   RMDir "$R1\data\preview"
+  RMDir "$R1\data\defaultbg"
   RMDir "$R1\data"
   RMDir "$R1"
   SetShellVarContext all
@@ -230,6 +232,13 @@ program_files:
   File "t9configui.exe"
   File "t9skin.exe"
   File "Cyotek.Windows.Forms.ColorPicker.dll"
+  ; t9skin 动图背景：WebP 解码用（libwebp 原生 dll，x64+ARM64 都投）
+  File "Imazen.WebP.dll"
+  SetOutPath $INSTDIR\runtimes\win-x64\native
+  File "runtimes\win-x64\native\*.dll"
+  SetOutPath $INSTDIR\runtimes\win-arm64\native
+  File "runtimes\win-arm64\native\*.dll"
+  SetOutPath $INSTDIR
   File "LICENSE.txt"
   File "README.txt"
   File "7-zip-license.txt"
@@ -354,6 +363,9 @@ program_files:
   ; images
   SetOutPath $INSTDIR\data\preview
   File "data\preview\*.png"
+  SetOutPath $INSTDIR\data\defaultbg
+  File "data\defaultbg\*.*"
+  SetOutPath $INSTDIR
   SetOutPath $INSTDIR
   ; test /T flag for zh_TW locale
   StrCpy $R2 "/i"
@@ -574,6 +586,54 @@ Function RegisterWeaselServerTask
   nsExec::ExecToLog '"$SYSDIR\schtasks.exe" /Create /TN "XiaoBaiT9\WeaselServer" /XML "$R3" /F'
   Pop $R0
   Delete "$R3"
+  ; 3.5) 看门狗任务：登录后每分钟检查算法服务是否存活，掉线自动拉起。
+  ;      RestartOnFailure 只重试 3 次，且对「进程被杀 / 唤醒后拉起失败」无效，
+  ;      看门狗补上这个缺口（每分钟一次只跑一条 tasklist，感知不到占用）。
+  ;      拉起走主任务，IgnoreNew 幂等，不会与服务互抢造成中断。
+  ;      副作用：托盘「退出」后 1 分钟内会被自动拉回——对输入法是期望行为。
+  StrCpy $R3 "$TEMP\xiaobait9-weaselwatchdog.task.xml"
+  ClearErrors
+  FileOpen $R4 $R3 w
+  IfErrors wd_done
+  FileWriteByte $R4 "255"
+  FileWriteByte $R4 "254"
+  FileWriteUTF16LE $R4 '<?xml version="1.0" encoding="UTF-16"?>$\r$\n'
+  FileWriteUTF16LE $R4 '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">$\r$\n'
+  FileWriteUTF16LE $R4 '  <RegistrationInfo><Author>xiaobai.pro</Author><Description>小白T9输入法 - 算法服务看门狗：每分钟检查 WeaselServer 存活，掉线自动拉起</Description></RegistrationInfo>$\r$\n'
+  FileWriteUTF16LE $R4 '  <Triggers><TimeTrigger><Enabled>true</Enabled><StartBoundary>2000-01-01T00:00:00</StartBoundary><Repetition><Interval>PT1M</Interval><Duration>P9999D</Duration><StopAtDurationEnd>false</StopAtDurationEnd></Repetition></TimeTrigger><LogonTrigger><Enabled>true</Enabled><UserId>$R2</UserId></LogonTrigger></Triggers>$\r$\n'
+  FileWriteUTF16LE $R4 '  <Principals><Principal id="Author"><UserId>$R2</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>$\r$\n'
+  FileWriteUTF16LE $R4 '  <Settings>$\r$\n'
+  FileWriteUTF16LE $R4 '    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>$\r$\n'
+  FileWriteUTF16LE $R4 '    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>$\r$\n'
+  FileWriteUTF16LE $R4 '    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>$\r$\n'
+  FileWriteUTF16LE $R4 '    <AllowHardTerminate>true</AllowHardTerminate>$\r$\n'
+  FileWriteUTF16LE $R4 '    <StartWhenAvailable>true</StartWhenAvailable>$\r$\n'
+  FileWriteUTF16LE $R4 '    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>$\r$\n'
+  FileWriteUTF16LE $R4 '    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>$\r$\n'
+  FileWriteUTF16LE $R4 '    <AllowStartOnDemand>true</AllowStartOnDemand>$\r$\n'
+  FileWriteUTF16LE $R4 '    <Enabled>true</Enabled><Hidden>true</Hidden><RunOnlyIfIdle>false</RunOnlyIfIdle><WakeToRun>false</WakeToRun>$\r$\n'
+  FileWriteUTF16LE $R4 '    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>$\r$\n'
+  FileWriteUTF16LE $R4 '    <Priority>7</Priority>$\r$\n'
+  FileWriteUTF16LE $R4 '  </Settings>$\r$\n'
+  FileWriteUTF16LE $R4 '  <Actions Context="Author"><Exec><Command>$SYSDIR\wscript.exe</Command><Arguments>//B "$INSTDIR\weasel-watchdog.vbs"</Arguments><WorkingDirectory>$INSTDIR</WorkingDirectory></Exec></Actions>$\r$\n'
+  FileWriteUTF16LE $R4 '</Task>$\r$\n'
+  FileClose $R4
+  nsExec::ExecToLog '"$SYSDIR\schtasks.exe" /Create /TN "XiaoBaiT9\WeaselWatchdog" /XML "$R3" /F'
+  Pop $R0
+  Delete "$R3"
+
+  ; 看门狗脚本本体：服务不在 → 先触发主任务，主任务不可用再直接拉起 exe
+  ClearErrors
+  FileOpen $R4 "$INSTDIR\weasel-watchdog.vbs" w
+  IfErrors wd_done
+  FileWrite $R4 'Set sh = CreateObject("WScript.Shell")$\r$\n'
+  FileWrite $R4 'If sh.Run("cmd /c tasklist /FI ""IMAGENAME eq WeaselServer.exe"" | find /I ""WeaselServer.exe""", 0, True) <> 0 Then$\r$\n'
+  FileWrite $R4 '  If sh.Run("schtasks.exe /run /tn ""XiaoBaiT9\WeaselServer""", 0, True) <> 0 Then$\r$\n'
+  FileWrite $R4 '    sh.Run """$R8""", 0, False$\r$\n'
+  FileWrite $R4 '  End If$\r$\n'
+  FileWrite $R4 'End If$\r$\n'
+  FileClose $R4
+wd_done:
 
   ; 4) 兜底脚本：Run 启动项到点后触发同一个任务；任务不可用时直接拉起 exe
   ClearErrors
@@ -652,6 +712,9 @@ Section "Uninstall"
   DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "WeaselServer"
   ; 删除算法服务的开机自启计划任务
   nsExec::ExecToLog '"$SYSDIR\schtasks.exe" /Delete /TN "XiaoBaiT9\WeaselServer" /F'
+  ; 删除算法服务看门狗计划任务
+  nsExec::ExecToLog '"$SYSDIR\schtasks.exe" /Delete /TN "XiaoBaiT9\WeaselWatchdog" /F'
+  nsExec::ExecToLog '"$SYSDIR\schtasks.exe" /Delete /TN "XiaoBaiT9\UpdateCheck" /F'
   SetRegView 32
 
   ; ===== 修改二：清理文件逻辑优化，避免硬编码路径 =====

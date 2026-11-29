@@ -864,7 +864,7 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
                 '\n');
           }
           break;
-        case UIStyle::PREVIEW_ALL:
+        case UIStyle::PREVIEW_ALL: {
           CandidateInfo cinfo;
           _GetCandidateInfo(cinfo, ctx);
           std::string topush = std::string("ctx.preedit=") +
@@ -904,6 +904,32 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
                 '\n');
           }
           break;
+        }
+        case UIStyle::PREVIEW_CODE: {
+          // 顶部显示当前高亮候选的编码（comment，通常是拼音），没有则退回
+          // 候选文字，再退回原始输入码。
+          std::string code;
+          int hi = ctx.menu.highlighted_candidate_index;
+          if (hi >= 0 && hi < ctx.menu.num_candidates) {
+            const char* c = ctx.menu.candidates[hi].comment;
+            if (c && *c)
+              code = c;
+          }
+          if (code.empty() && ctx.commit_text_preview)
+            code = ctx.commit_text_preview;
+          if (code.empty())
+            code = ctx.composition.preedit;
+          messages.push_back(std::string("ctx.preedit=") +
+                             escape_string<char>(code) + '\n');
+          messages.push_back(
+              std::string("ctx.preedit.cursor=") +
+              std::to_string(utf8towcslen(code.c_str(), 0)) + ',' +
+              std::to_string(utf8towcslen(code.c_str(), (int)code.size())) +
+              ',' +
+              std::to_string(utf8towcslen(code.c_str(), (int)code.size())) +
+              '\n');
+          break;
+        }
       }
     }
     if (ctx.menu.num_candidates) {
@@ -1142,7 +1168,8 @@ static void _UpdateUIStyle(RimeConfig* config, UI* ui, bool initialize) {
   const std::map<std::string, UIStyle::PreeditType> _preeditMap = {
       {std::string("composition"), UIStyle::COMPOSITION},
       {std::string("preview"), UIStyle::PREVIEW},
-      {std::string("preview_all"), UIStyle::PREVIEW_ALL}};
+      {std::string("preview_all"), UIStyle::PREVIEW_ALL},
+      {std::string("code"), UIStyle::PREVIEW_CODE}};
   _RimeParseStringOptWithFallback(config, "style/preedit_type",
                                   style.preedit_type, _preeditMap,
                                   style.preedit_type);

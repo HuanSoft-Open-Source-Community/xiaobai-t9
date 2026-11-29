@@ -201,7 +201,7 @@ struct UIStyle {
     FORCE_DWORD = 0xffffffff
   };
 
-  enum PreeditType { COMPOSITION, PREVIEW, PREVIEW_ALL };
+  enum PreeditType { COMPOSITION, PREVIEW, PREVIEW_ALL, PREVIEW_CODE };
   enum HoverType { NONE, SEMI_HILITE, HILITE };
   enum LayoutType {
     LAYOUT_VERTICAL = 0,

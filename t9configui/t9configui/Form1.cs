@@ -63,6 +63,7 @@ namespace t9configui
         private Button _fuzzyToggle;
         private Label _hint;
         private CheckBox _chkPredict;
+        private CheckBox _chkCodeHint;
         private ToolTip _tip;
         private bool _fuzzyShown;
 
@@ -78,6 +79,7 @@ namespace t9configui
 
             if (_chkPredict == null) BuildPredictSwitch();
             if (_chkLearning == null) BuildLearningSwitch();
+            if (_chkCodeHint == null) BuildCodeHintSwitch();
 
             int y = 10;
 
@@ -86,6 +88,7 @@ namespace t9configui
             var basicRows = new System.Collections.Generic.List<object[]>
             {
                 new object[] { "编码提示：",   new Control[] { bmts1, bmts2 } },
+                new object[] { "输入码提示：", new Control[] { _chkCodeHint } },
                 new object[] { "候选大小：",   new Control[] { hxdx1, hxdx2 } },
                 new object[] { "7 键功能：",   new Control[] { qjgn1, qjgn2 } },
                 new object[] { "颜文字：",     new Control[] { ywz1, ywz2 } },
@@ -183,6 +186,88 @@ namespace t9configui
         {
             _fuzzyShown = !_fuzzyShown;
             RebuildLayout();
+        }
+
+        // ===== 输入码提示：顶部 preedit 显示拼音（preedit_type: code）=====
+        private void BuildCodeHintSwitch()
+        {
+            _chkCodeHint = new CheckBox();
+            _chkCodeHint.AutoSize = true;
+            _chkCodeHint.ForeColor = Color.FromArgb(55, 65, 81);
+            _chkCodeHint.Text = "数字换成拼音";
+            _chkCodeHint.Checked = IsPreeditCode();
+            _chkCodeHint.CheckedChanged += delegate { SetPreeditCode(_chkCodeHint.Checked); };
+            this.Controls.Add(_chkCodeHint);
+        }
+
+        private string PreeditYamlPath()
+        {
+            string p = Path.Combine(appdata, "Rime", "weasel.yaml");
+            if (System.IO.File.Exists(p)) return p;
+            p = Path.Combine(InstallDir, "data", "weasel.yaml");
+            return System.IO.File.Exists(p) ? p : null;
+        }
+
+        private bool IsPreeditCode()
+        {
+            try
+            {
+                string p = PreeditYamlPath();
+                if (p == null) return false;
+                var m = Regex.Match(System.IO.File.ReadAllText(p),
+                                    @"^\s*preedit_type\s*:\s*(\w+)",
+                                    RegexOptions.Multiline);
+                return m.Success && m.Groups[1].Value == "code";
+            }
+            catch { return false; }
+        }
+
+        private void SetPreeditCode(bool on)
+        {
+            string val = on ? "code" : "composition";
+            int n = PatchPreeditType(Path.Combine(appdata, "Rime", "weasel.yaml"), val);
+            n += PatchPreeditType(Path.Combine(InstallDir, "data", "weasel.yaml"), val);
+            if (n == 0)
+            {
+                MessageBox.Show("没找到 weasel.yaml，请先执行一次「重新部署」再试。",
+                                "小白T9输入法", MessageBoxButtons.OK,
+                                MessageBoxIcon.Information);
+                return;
+            }
+            RestartServer();
+        }
+
+        private int PatchPreeditType(string path, string val)
+        {
+            try
+            {
+                if (!System.IO.File.Exists(path)) return 0;
+                string s = System.IO.File.ReadAllText(path);
+                string orig = s;
+                if (Regex.IsMatch(s, @"^\s*preedit_type\s*:", RegexOptions.Multiline))
+                    s = Regex.Replace(s, @"^(\s*)preedit_type\s*:.*$",
+                                      "${1}preedit_type: " + val,
+                                      RegexOptions.Multiline);
+                else
+                    s = Regex.Replace(s, @"^style:\s*$",
+                                      "style:\r\n  preedit_type: " + val,
+                                      RegexOptions.Multiline);
+                if (s != orig) System.IO.File.WriteAllText(path, s);
+                return 1;
+            }
+            catch { return 0; }
+        }
+
+        private void RestartServer()
+        {
+            foreach (var proc in Process.GetProcessesByName("WeaselServer"))
+            {
+                try { proc.Kill(); proc.WaitForExit(3000); } catch { }
+            }
+            string server = Path.Combine(InstallDir, @"ARM64\WeaselServer.exe");
+            if (!System.IO.File.Exists(server))
+                server = Path.Combine(InstallDir, "WeaselServer.exe");
+            try { if (System.IO.File.Exists(server)) Process.Start(server); } catch { }
         }
 
         private void HideInternal(Control c)
